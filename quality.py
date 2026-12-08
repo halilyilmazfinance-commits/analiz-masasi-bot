@@ -20,7 +20,7 @@ def validate(item,x):
     evidence=item["title"]+" "+item["summary"]
     # Reject numeric claims absent from the supplied primary source.
     def nums(t): return set(re.findall(r"(?<!\w)\d+(?:[.,]\d+)?",t))
-    if not nums(x["headline"]+" "+x["text"]).issubset(nums(evidence)): return False
+    if not nums(" ".join(str(x.get(k,"")) for k in ("headline","text","impact","fact","reference"))).issubset(nums(evidence)): return False
     return True
 def hashtag_policy(text,category,ident):
     tags={"metals":["Altın","Gümüş"],"energy":["Petrol","Enerji"],"crypto":["Kripto","Bitcoin"],"centralbank":["MerkezBankası","Faiz"],"turkey":["TürkiyeEkonomisi","Ekonomi"],"macro":["Ekonomi","Piyasalar"],"equities":["Borsa","Finans"]}

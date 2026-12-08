@@ -33,24 +33,33 @@ def scan(s):
     from newsroom import parse_entry, fresh
     from quality import duplicate
     sources = json.loads(Path("sources.json").read_text(encoding="utf8"))
+    from operations import revision
+    from newsroom import cooldown
     def read(source):
+        prev=s.get("sources",{}).get(source["name"],{})
+        if NOW<prev.get("after",0): return source["name"],[],prev["status"],prev["after"]
         try:
             r = requests.get(source["url"], timeout=(4,8), headers={"User-Agent":"AnalizMasasi/2 RSS"})
             r.raise_for_status()
             feed = feedparser.parse(r.content)
             if not feed.entries:
-                return source["name"], [], "boş veya geçersiz RSS"
+                return source["name"], [], "boş veya geçersiz RSS",NOW+21600
             rows = [parse_entry(e, source, NOW) for e in feed.entries[:60]]
-            return source["name"], [i for i in rows if i], "ok"
+            return source["name"], [i for i in rows if i], "ok",0
         except Exception as exc:
-            return source["name"], [], type(exc).__name__
+            resp=getattr(exc,"response",None)
+            return source["name"], [], type(exc).__name__,cooldown(resp) if resp is not None else NOW+3600
     pool = {i["id"]:i for i in s.get("queue",[]) if fresh(i["stamp"], NOW)}
     with ThreadPoolExecutor(max_workers=5) as executor:
-        for name,rows,status in executor.map(read, sources):
-            s.setdefault("sources",{})[name] = {"status":status,"eligible":len(rows)}
+        for name,rows,status,after in executor.map(read, sources):
+            s.setdefault("sources",{})[name] = {"status":status,"eligible":len(rows),"after":after}
             for row in rows:
                 pool[row["id"]] = row
-    items = [i for i in pool.values() if i["id"] not in s["seen"] and not duplicate(i["title"],i["url"],s.get("events",[]))]
+    items=[]
+    for i in pool.values():
+        changed=revision(i,s.get("events",[]))
+        if i["id"] not in s["seen"] and (changed or not duplicate(i["title"],i["url"],s.get("events",[]))):
+            items.append(i)
     s["queue"] = sorted(items,key=lambda i:i["stamp"],reverse=True)[:100]
     return s["queue"]
 
@@ -92,6 +101,9 @@ def main():
     s["submissions"]=[t for t in s.get("submissions",[]) if NOW-t<90*DAY]
     if s.get("pending"):
         reconcile(s,save)
+    from operations import update_calendar, alerts, daily_budget
+    alerts(s,notify,save,NOW)
+    update_calendar(s,NOW)
     collect_metrics(s, save, NOW)
     report(s,save,notify,NOW)
     items=scan(s)
@@ -128,6 +140,10 @@ def main():
     if re.search(r"\bDM\b|özel mesaj",x["text"],re.I) and x["cta"]!="dm":
         return
     interval=900 if score>=90 and x["stars"]==3 else (1800 if len(items)>=4 else 2700)
+    if today>=daily_budget(s,NOW) and not (score>=90 and x["stars"]==3): return
+    if item.get("prior"):
+        x["text"]="Düzeltme • "+x["text"]
+        x["series"]="Güncelleme"
     if NOW-last<interval or (today>=12 and interval!=900):
         return
     x["score"]=score
