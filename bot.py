@@ -117,8 +117,8 @@ def main():
     alerts(s,notify,save,NOW)
     update_calendar(s,NOW)
     collect_metrics(s, save, NOW)
-    if s.get("last_receipt") and s.get("notified_receipt")!=s["last_receipt"] and NOW>=s.get("receipt_retry",0):
-        s["receipt_retry"]=NOW+3600
+    if s.get("last_receipt") and s.get("notified_receipt")!=s["last_receipt"] and NOW>=s.get("private_delivery_after",0):
+        s["private_delivery_after"]=NOW+900
         if notify("Analiz Masası • Doğrulanmış X yayını\n"+s["last_receipt"]):
             s["notified_receipt"]=s["last_receipt"]
         save(s)
