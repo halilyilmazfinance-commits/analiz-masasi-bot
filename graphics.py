@@ -16,7 +16,7 @@ THEMES={
 "scenario":("SENARYO ANALİZİ","#E7C47C","A/B","fork"),
 "update":("PİYASA GÜNCELLEMESİ","#BCC9D8","↻","update")}
 
-def render(headline,source,score,path="news.png",category="macro", series="", stamp=None, stars=None):
+def render(headline,source,score,path="news.png",category="macro", series="", stamp=None, stars=None, fact="", impact=""):
     label,accent,symbol,style=THEMES.get(category,THEMES["macro"])
     im=Image.new("RGB",(1600,900),"#091625")
     d=ImageDraw.Draw(im)
@@ -68,6 +68,22 @@ def render(headline,source,score,path="news.png",category="macro", series="", st
     else: raise ValueError("Headline too long")
     for i,line in enumerate(lines):
         d.text((105,330+i*(size+17)),line,font=font,fill="white")
+    # Keep evidence panels below the measured title block.
+    bottom=330+len(lines)*(size+17)
+    if bottom<575:
+        for idx,(caption,value) in enumerate([("VERİ",fact),("PİYASA KANALI",impact)]):
+            if not value: continue
+            left=100+idx*505
+            d.rounded_rectangle((left,578,left+480,707),radius=14,fill="#172B40")
+            d.text((left+18,590),caption,font=f(19,True),fill=accent)
+            body=f(22)
+            rows=[""]
+            for word in value.split():
+                candidate=(rows[-1]+" "+word).strip()
+                if d.textlength(candidate,font=body)>442: rows.append(word)
+                else: rows[-1]=candidate
+            if len(rows)<=3 and all(d.textlength(line,font=body)<=442 for line in rows):
+                for n,line in enumerate(rows): d.text((left+18,620+n*26),line,font=body,fill="white")
     if stamp:
         from datetime import datetime
         from zoneinfo import ZoneInfo

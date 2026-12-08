@@ -27,9 +27,11 @@ def channel(s,save):
     orgs=gql(s,save,"{account{organizations{id}}}")["account"]["organizations"]
     matches=[]
     for org in orgs:
-        rows=gql(s,save,"{channels(input:{organizationId:"+json.dumps(org["id"])+"}){id name service}}")["channels"]
+        rows=gql(s,save,"{channels(input:{organizationId:"+json.dumps(org["id"])+"}){id name displayName service isDisconnected isLocked}}")["channels"]
         for c in rows:
-            if c["service"].lower() in ("twitter","x") and normalize(c["name"])=="analizmasasi":
+            target=os.getenv("X_HANDLE","").strip().lstrip("@").casefold()
+            exact=(c["name"].lstrip("@").casefold()==target) if target else any(normalize(v or "")=="analizmasasi" for v in (c["name"],c["displayName"]))
+            if c["service"].lower() in ("twitter","x") and exact and not (c["isLocked"] or c["isDisconnected"]):
                 matches.append({"id":c["id"],"org":org["id"]})
     if len(matches)!=1: raise RuntimeError("Analiz Masası X channel not uniquely identified")
     s["channel"]=matches[0]
@@ -48,7 +50,7 @@ def publish(s,save,item,x):
     try:
         if os.getenv("CLOUDINARY_FREE_TIER")!="true" or x["score"]<85:
             raise ValueError("Text edition")
-        path=render(str(x["headline"]),item["source"],int(x["score"]),category=x.get("category","macro"), series=x.get("series",""), stamp=item["stamp"], stars=x["stars"])
+        path=render(str(x["headline"]),item["source"],int(x["score"]),category=x.get("category","macro"), series=x.get("series",""), stamp=item["stamp"], stars=x["stars"], fact=x.get("fact",""),impact=x.get("impact",""))
         cloud=os.environ["CLOUDINARY_CLOUD_NAME"]
         key=os.environ["CLOUDINARY_API_KEY"]
         secret=os.environ["CLOUDINARY_API_SECRET"]
@@ -72,6 +74,8 @@ def publish(s,save,item,x):
                 kind=x["kind"],cta=x["cta"],series=x.get("series",""),category=x.get("category","macro"),
                 tags=re.findall(r"#\w+",text),score=x["score"],interval=x["interval"],image=bool(assets),
                 evidence=[ref["id"] for ref in x["evidence"]])
+    if item.get("prior"):
+        record.update(prior=item["prior"],revision=item["revision"])
     s["pending"]={"event":item["id"],"started":now,"text":text,"record":record,"critical":critical}
     save(s)
     query="mutation{createPost(input:{text:"+json.dumps(text,ensure_ascii=False)+",channelId:"+json.dumps(c["id"])+",schedulingType:automatic,mode:shareNow"+assets+"}){... on PostActionSuccess{post{id status sentAt externalLink}} ... on MutationError{message}}}"
