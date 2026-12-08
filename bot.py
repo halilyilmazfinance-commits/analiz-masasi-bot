@@ -58,7 +58,16 @@ def editorial(items):
             r=requests.post(base+name+":generateContent",headers=headers,json=payload,timeout=40)
             if r.status_code!=404: break
     if r.status_code!=200: raise RuntimeError("Gemini HTTP "+str(r.status_code))
-    return json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+    candidates=r.json().get("candidates",[])
+    if not candidates: raise RuntimeError("Gemini returned no candidate")
+    parts=candidates[0].get("content",{}).get("parts",[])
+    raw="".join(p.get("text","") for p in parts if not p.get("thought"))
+    result=json.loads(raw)
+    if isinstance(result,list):
+        valid=[v for v in result if isinstance(v,dict)]
+        result=max(valid,key=lambda v: v.get("score",0) if isinstance(v.get("score"),(int,float)) else 0,default={})
+    if not isinstance(result,dict): raise RuntimeError("Gemini returned unexpected JSON format")
+    return result
 
 def main():
     s=json.loads(STATE.read_text()) if STATE.exists() else {"seen":{},"calls":[]}
@@ -79,6 +88,8 @@ def main():
     print("Eligible items:",len(items))
     if not items: return
     x=editorial(items)
+    if not isinstance(x,dict): raise RuntimeError("Invalid editorial result")
+    print("Editorial response parsed successfully")
     item=next((i for i in items if i["id"]==x.get("id")),None)
     if not item or not 80<=int(x.get("score",0))<=100: return
     body=str(x["text"]).strip()
@@ -92,6 +103,9 @@ def main():
 if __name__=="__main__":
     try: main()
     except Exception as e:
+        import traceback
+        for frame in traceback.extract_tb(e.__traceback__):
+            print("Error location:",Path(frame.filename).name,frame.lineno,frame.name)
         print("Bot stopped:",type(e).__name__, str(e) if isinstance(e,RuntimeError) else "Details withheld to protect credentials")
         notify("Analiz Masası hata: "+type(e).__name__+" "+(str(e) if isinstance(e,RuntimeError) else "")+"; GitHub Actions kontrol edilmeli.")
         raise SystemExit(1)
