@@ -31,27 +31,15 @@ def scan(s):
     from quality import duplicate
     sources = json.loads(Path("sources.json").read_text(encoding="utf8"))
     from operations import revision
-    from newsroom import cooldown
+    from source_reader import read as read_source
     def read(source):
-        prev=s.get("sources",{}).get(source["name"],{})
-        if NOW<prev.get("after",0): return source["name"],[],prev["status"],prev["after"],0,0
-        try:
-            r = requests.get(source["url"], timeout=(4,8), headers={"User-Agent":"AnalizMasasi/2 RSS"})
-            r.raise_for_status()
-            feed = feedparser.parse(r.content)
-            if not feed.entries:
-                return source["name"], [], "boş veya geçersiz RSS",NOW+21600,0,0
-            rows = [parse_entry(e, source, NOW) for e in feed.entries[:60]]
-            return source["name"], [i for i in rows if i], "ok",0,len(rows),sum(1 for e in feed.entries[:60] if e.get("published_parsed") and NOW-calendar.timegm(e.published_parsed)>21600)
-        except Exception as exc:
-            resp=getattr(exc,"response",None)
-            return source["name"], [], type(exc).__name__,(cooldown(resp) if resp is not None else NOW+3600),0,0
+        return read_source(source,s.get("sources",{}).get(source["name"],{}),NOW)
     pool = {i["id"]:i for i in s.get("queue",[]) if fresh(i["stamp"], NOW)}
     from operations import count
     before=set(pool)
     with ThreadPoolExecutor(max_workers=5) as executor:
-        for name,rows,status,after,total,stale in executor.map(read, sources):
-            s.setdefault("sources",{})[name] = {"status":status,"eligible":len(rows),"after":after}
+        for name,rows,status,total,stale in executor.map(read, sources):
+            s.setdefault("sources",{})[name] = status
             count(s,"taranan",total,NOW)
             count(s,"eski",stale,NOW)
             for row in rows:

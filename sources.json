@@ -8,7 +8,7 @@
   },
   {
     "name": "BLS",
-    "url": "https://www.bls.gov/feed/news_release/rss.xml",
+    "url": "https://www.bls.gov/feed/bls_latest.rss",
     "primary": true,
     "owner": "BLS",
     "host": "bls.gov"
@@ -29,7 +29,7 @@
   },
   {
     "name": "TCMB",
-    "url": "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Bottom+Menu/Diger/RSS/Basin+Duyurulari",
+    "url": "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB%2BTR/Bottom%2BMenu/Diger/RSS/Basin%2BDuyurulari",
     "primary": true,
     "owner": "TCMB",
     "host": "tcmb.gov.tr"
@@ -43,10 +43,11 @@
   },
   {
     "name": "IMF",
-    "url": "https://www.imf.org/en/News/RSS",
+    "url": "https://www.imf.org/en/news/searchnews#sort=%40imfdate%20descending",
     "primary": true,
     "owner": "IMF",
-    "host": "imf.org"
+    "host": "imf.org",
+    "list_pattern": "/(?:en/)?(?:news|blogs)/articles/"
   },
   {
     "name": "EIA",
@@ -64,17 +65,19 @@
   },
   {
     "name": "World Bank",
-    "url": "https://www.worldbank.org/en/news/all?format=rss",
+    "url": "https://www.worldbank.org/en/news",
     "primary": true,
     "owner": "World Bank",
-    "host": "worldbank.org"
+    "host": "worldbank.org",
+    "list_pattern": "/en/news/(?:press-release|statement|feature)/"
   },
   {
     "name": "OECD",
-    "url": "https://www.oecd.org/en/about/news.rss",
+    "url": "https://www.oecd.org/en/about/newsroom.html",
     "primary": true,
     "owner": "OECD",
-    "host": "oecd.org"
+    "host": "oecd.org",
+    "list_pattern": "/en/about/news/(?:press-releases|announcements)/"
   },
   {
     "name": "Anadolu Ajansı Ekonomi",
@@ -99,10 +102,11 @@
   },
   {
     "name": "T24 Ekonomi",
-    "url": "https://t24.com.tr/rss/haber/ekonomi",
+    "url": "https://t24.com.tr/rss",
     "primary": false,
     "owner": "T24 Ekonomi",
-    "host": "t24.com.tr"
+    "host": "t24.com.tr",
+    "filter": "ekonomi|enflasyon|faiz|piyasa|ihracat|bütçe|dolar|borsa"
   },
   {
     "name": "Bank of Japan",
@@ -159,5 +163,26 @@
     "primary": true,
     "host": "ec.europa.eu",
     "url": "https://ec.europa.eu/eurostat/news/euro-indicators?_estatsearchportlet_WAR_estatsearchportlet_INSTANCE_OaTpFrwlabNK_collection=CAT_PREREL&_estatsearchportlet_WAR_estatsearchportlet_INSTANCE_OaTpFrwlabNK_pageNumber=1&_estatsearchportlet_WAR_estatsearchportlet_INSTANCE_OaTpFrwlabNK_pageSize=11&_estatsearchportlet_WAR_estatsearchportlet_INSTANCE_OaTpFrwlabNK_sort=lastUpdateDate&p_p_cacheability=cacheLevelPage&p_p_id=estatsearchportlet_WAR_estatsearchportlet_INSTANCE_OaTpFrwlabNK&p_p_lifecycle=2&p_p_mode=view&p_p_resource_id=atom&p_p_state=normal"
+  },
+  {
+    "name": "Ekonomim",
+    "url": "https://www.ekonomim.com/rss",
+    "host": "ekonomim.com",
+    "primary": false,
+    "owner": "Ekonomim"
+  },
+  {
+    "name": "NTV Ekonomi",
+    "url": "https://www.ntv.com.tr/ekonomi.rss",
+    "host": "ntv.com.tr",
+    "primary": false,
+    "owner": "NTV Ekonomi"
+  },
+  {
+    "name": "Strateji ve Bütçe Başkanlığı",
+    "url": "https://www.sbb.gov.tr/feed/",
+    "host": "sbb.gov.tr",
+    "primary": true,
+    "owner": "Strateji ve Bütçe Başkanlığı"
   }
 ]
