@@ -8,6 +8,13 @@ STATE=Path("state.json")
 NOW=time.time()
 def save(s):
     STATE.write_text(json.dumps(s,ensure_ascii=False,indent=2))
+    import subprocess
+    subprocess.run(["git","add","-f","state.json"],check=True)
+    diff=subprocess.run(["git","diff","--cached","--quiet"])
+    if diff.returncode==1:
+        subprocess.run(["git","commit","-m","Update bot state"],check=True,stdout=subprocess.DEVNULL)
+        subprocess.run(["git","push","origin","HEAD:main"],check=True,stdout=subprocess.DEVNULL)
+    elif diff.returncode!=0: raise RuntimeError("State persistence failed")
 def notify(msg):
     token=os.getenv("TELEGRAM_BOT_TOKEN")
     chat=os.getenv("TELEGRAM_CHAT_ID")
@@ -43,6 +50,18 @@ def editorial(items):
 def main():
     s=json.loads(STATE.read_text()) if STATE.exists() else {"seen":{},"calls":[]}
     s["seen"]={k:v for k,v in s["seen"].items() if NOW-v<90*86400}
+    from publisher import channel, reconcile, publish
+    day=datetime.fromtimestamp(NOW,ZoneInfo("Europe/Istanbul")).date()
+    today=[t for t in s.get("submissions",[]) if datetime.fromtimestamp(t,ZoneInfo("Europe/Istanbul")).date()==day]
+    s["submissions"]=today
+    if s.get("pending"):
+        if not reconcile(s,save):
+            if NOW-s.get("last_alert",0)>21600:
+                s["last_alert"]=NOW
+                save(s)
+                notify("Analiz Masası: bekleyen Buffer yayını doğrulanamadı; tekrar gönderim engellendi.")
+            return
+    if len(today)>=15 or NOW-max(s.get("last_sent",0),s.get("last_submit",0))<900: return
     items=scan(s)
     print("Eligible items:",len(items))
     if not items: return
@@ -51,13 +70,15 @@ def main():
     if not item or not 80<=int(x.get("score",0))<=100: return
     body=str(x["text"]).strip()
     if len(body)>230 or not body: return
-    # Publishing is deliberately disabled until channel and Buffer schema are verified.
-    print("Editorial candidate selected; publishing disabled.")
-    s["seen"][item["id"]]=NOW
-    save(s)
-    notify("Analiz Masası önizleme (X yayını yapılmadı):\n"+body+"\n"+item["url"])
+    if re.search(r"https?://",body): return
+    score=int(x["score"])
+    interval=900 if score>=90 else (1800 if len(items)>=4 else 2700)
+    if NOW-max(s.get("last_sent",0),s.get("last_submit",0))<interval: return
+    if publish(s,save,item,x):
+        notify("Analiz Masası: Buffer gönderiyi kabul etti. X yayın durumu ayrıca kontrol edilir.")
 if __name__=="__main__":
     try: main()
     except Exception as e:
         print("Bot stopped:",type(e).__name__)
+        notify("Analiz Masası hata: "+type(e).__name__+"; GitHub Actions kontrol edilmeli.")
         raise SystemExit(1)
