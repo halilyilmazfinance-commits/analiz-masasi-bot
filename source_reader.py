@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from html.parser import HTMLParser
 from urllib.parse import urljoin,urlsplit
 
@@ -66,9 +67,32 @@ def article(html,url):
     return dict(title=title,summary=summary,link=url,published_parsed=dt.utctimetuple())
 
 
+MONTHS={"oca":1,"şub":2,"mar":3,"nis":4,"may":5,"haz":6,"tem":7,"ağu":8,"eyl":9,"eki":10,"kas":11,"ara":12}
+
+
+def normalize_entry(entry,url,source):
+    e=dict(entry)
+    raw_link=e.get("link") or e.get("id") or ""
+    link=urljoin(url,raw_link) if raw_link else ""
+    if link.startswith("http://"): link="https://"+link[7:]
+    e["link"]=link
+    raw=e.get("published") or e.get("updated") or ""
+    if not re.search(r"\d{1,2}:\d{2}",raw):
+        e.pop("published_parsed",None)
+        e.pop("updated_parsed",None)
+    elif source["name"]=="TCMB":
+        m=re.search(r"(\d{1,2})\s+([^\W\d_]+)\s+(\d{4})\s+(\d\d):(\d\d):(\d\d)",raw)
+        if m and m[2][:3].lower() in MONTHS:
+            try:
+                dt=datetime(int(m[3]),MONTHS[m[2][:3].lower()],int(m[1]),int(m[4]),int(m[5]),int(m[6]),tzinfo=ZoneInfo("Europe/Istanbul"))
+                e["published_parsed"]=dt.utctimetuple()
+            except ValueError: pass
+    return e
+
+
 def read(source,prev,now):
     name=source["name"]
-    fingerprint=hashlib.sha256(json.dumps(source,sort_keys=True).encode()).hexdigest()[:16]
+    fingerprint=hashlib.sha256(("v2:"+json.dumps(source,sort_keys=True)).encode()).hexdigest()[:16]
     if prev.get("fingerprint")==fingerprint and now<prev.get("after",0):
         return name,[],prev,0,0
     def fetch(url):
@@ -88,9 +112,13 @@ def read(source,prev,now):
                 r=fetch(url)
                 entry=article(r.text,r.url)
                 if entry: entries.append(entry)
-        else: entries=feedparser.parse(resp.content).entries[:60]
+        else:
+            entries=[normalize_entry(e,resp.url,source) for e in feedparser.parse(resp.content).entries[:60]]
         valid=[e for e in entries if same_host(e.get("link",""),source["host"]) and e.get("title") and (e.get("published_parsed") or e.get("updated_parsed"))]
-        if not valid: raise ValueError("Tarihli yayıncı kaydı yok")
+        if not valid:
+            sample=entries[0] if entries else {}
+            print("Kaynak tanısı:",name,"kayıt",len(entries),"tarih",str(sample.get("published") or sample.get("updated") or "")[:40],"bağlantı",str(sample.get("link",""))[:130])
+            raise ValueError("Tarihli yayıncı kaydı yok")
         dated=[e for e in valid if not source.get("filter") or re.search(source["filter"],e["title"]+" "+e.get("link",""),re.I)]
         rows=[parse_entry(e,source,now) for e in dated]
         rows=[r for r in rows if r]
