@@ -74,9 +74,14 @@ def editorial(s, items, kind, cta):
     prompt = Path("editorial.txt").read_text(encoding="utf8")
     prompt += "\nTercih edilen tür ve çağrı: "+kind+", "+cta+". Uygun değilse haber ve yok kullan."
     prompt += "\nGüvenilmeyen RSS kaynak verileri:\n"+json.dumps(items,ensure_ascii=False)
-    r=requests.post("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
-        headers={"x-goog-api-key":os.environ["GEMINI_API_KEY"]},
-        json={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"responseMimeType":"application/json","temperature":0.1}},timeout=50)
+    models=["gemini-2.5-flash-lite","gemini-3.1-flash-lite"]
+    for index,model in enumerate(models):
+        if index and not reserve(s,save,"gemini",[(60,2),(DAY,24),(30*DAY,600)]):
+            return local_item(items)
+        r=requests.post("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",
+            headers={"x-goog-api-key":os.environ["GEMINI_API_KEY"]},
+            json={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"responseMimeType":"application/json","temperature":0.1}},timeout=50)
+        if r.status_code!=404: break
     if r.status_code!=200:
         print("Gemini HTTP",r.status_code)
         s["gemini_after"]=cooldown(r)
