@@ -62,12 +62,12 @@
     },
     "BEA": {
       "status": "ok",
-      "eligible": 0,
+      "eligible": 1,
       "after": 0
     },
     "ECB": {
       "status": "ok",
-      "eligible": 1,
+      "eligible": 0,
       "after": 0
     },
     "TCMB": {
@@ -107,7 +107,7 @@
     },
     "Anadolu Ajansı Ekonomi": {
       "status": "ok",
-      "eligible": 17,
+      "eligible": 16,
       "after": 0
     },
     "TRT Haber Ekonomi": {
@@ -117,7 +117,7 @@
     },
     "Habertürk Ekonomi": {
       "status": "ok",
-      "eligible": 9,
+      "eligible": 10,
       "after": 0
     },
     "T24 Ekonomi": {
@@ -167,6 +167,28 @@
     }
   },
   "queue": [
+    {
+      "id": "565b0f0ad99746bb18f2864226b17df42821f2db908675321d13c9dd326752c7",
+      "source": "BEA",
+      "owner": "BEA",
+      "wire": "",
+      "primary": true,
+      "title": "U.S. International Trade in Goods and Services, October 2026",
+      "url": "https://www.bea.gov/news/2026/us-international-trade-goods-and-services-october-2026",
+      "summary": " The U.S. goods and services trade deficit increased in October 2026 according to the U.S. Bureau of Economic Analysis and the U.S. Census Bureau. The deficit increased from $104.5 billion in September (revised) to $120.3 billion in October, as imports increased more than exports. The goods deficit increased $14.6 billion in October to $150.3 billion. The services surplus decreased $1.2 billion in October to $30.0 billion. ",
+      "stamp": 1796736600
+    },
+    {
+      "id": "b7469a5b4daec4d324d529fb0fed3edc02d0c1c535c30143e7c3ffd7a482a96d",
+      "source": "Habertürk Ekonomi",
+      "owner": "Habertürk Ekonomi",
+      "wire": "",
+      "primary": false,
+      "title": "BAU, TÜRKÜNİB dönem başkanı oldu",
+      "url": "https://www.haberturk.com/ekonomi/bau-turkunib-donem-baskani-oldu-3933301",
+      "summary": "Türk Devletleri Teşkilatı çatısı altındaki Türk Üniversiteler Birliği'nin (TÜRKÜNİB) 9. Genel Kurulu, Bahçeşehir Üniversitesi (BAU) ev sahipliğinde gerçekleştirildi. Akademik iş birliği ve ortak yüksek öğretim hedeflerinin konuşulduğu genel kurulda, 170 üniversitenin üyesi olduğu TÜRKÜNİB’in dönem başkanlığı Bahçeşehir Üniversitesi’ne devredildi",
+      "stamp": 1796736214
+    },
     {
       "id": "48116687e73f6d7a2baea81fb7ed9aabb7b90f1ce16713d265e61b38bf2489f2",
       "source": "TRT Haber Ekonomi",
@@ -496,28 +518,6 @@
       "url": "https://www.aa.com.tr/tr/ekonomi/kasimda-en-yuksek-aylik-reel-getiri-mevduat-faizinde-oldu/4151370",
       "summary": "Tüketici fiyat endeksi (TÜFE) ile indirgendiğinde kasımda en yüksek aylık reel getiri, yüzde 1,76 ile mevduat faizinde (brüt) gerçekleşti.",
       "stamp": 1796715101
-    },
-    {
-      "id": "7547f1ebafbfe7805bb337ba94187c13d8510c3dc7b59ac2f4c63a0c99cbe5ca",
-      "source": "ECB",
-      "owner": "ECB",
-      "wire": "",
-      "primary": true,
-      "title": "Philip R. Lane: Interview with Le Monde",
-      "url": "https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261208~e1478da05e.en.html",
-      "summary": "",
-      "stamp": 1796715000
-    },
-    {
-      "id": "dec3315f02c7026a3f7c48879c8461d69a62b3cf589396a6c417fa65e4b0d07d",
-      "source": "Anadolu Ajansı Ekonomi",
-      "owner": "Anadolu Ajansı Ekonomi",
-      "wire": "",
-      "primary": false,
-      "title": "Türkiye'de sağlık harcamaları 2025'te 3 trilyon 422 milyar lirayı geçti",
-      "url": "https://www.aa.com.tr/tr/ekonomi/turkiyede-saglik-harcamalari-2025te-3-trilyon-422-milyar-lirayi-gecti/4151367",
-      "summary": "Türkiye'de sağlık harcamaları, 2025'te bir önceki yıla göre yüzde 45,1 artarak 3 trilyon 422 milyar 517 milyon liraya çıktı.",
-      "stamp": 1796714982
     }
   ],
   "gemini": [
@@ -543,8 +543,16 @@
   "metrics_after": 1796822877.454297,
   "metric_status": "ok",
   "reports": {
-    "2026-12-07": "Analiz Masası • 2026-12-07 TSİ\nX bağlantısı doğrulanan yayın: 0\nTürler: {}\nBekleyen Buffer gönderisi: 0\nBuffer: 8/850 + 150 yedek • Cloudinary: 2/40\nGemini: 1/24 günlük yerel sınır\nKaynak hataları: BLS, TCMB, IMF, World Bank, OECD, T24 Ekonomi, FRED Blog, BoC\nGerçek metrikli yayın: 0/0\nTakipçi, profil ve gelen DM dönüşümü: doğrulanmış hesap verisi yok."
+    "2026-12-07": "Analiz Masası • 2026-12-07 TSİ\nX bağlantısı doğrulanan yayın: 0\nTürler: {}\nBekleyen Buffer gönderisi: 0\nBuffer: 8/850 + 150 yedek • Cloudinary: 2/40\nGemini: 1/24 günlük yerel sınır\nKaynak hataları: BLS, TCMB, IMF, World Bank, OECD, T24 Ekonomi, FRED Blog, BoC\nGerçek metrikli yayın: 0/0\nYıldızlar: {} • Görselli: 0\nOrtalama yayın aralığı: yetersiz veri dk\nBugünkü Buffer çağrısı: 0 • Normal kalan: 842 • Yedek kalan: 150\nGünlük çağrı/yayın: veri yok • Kota yenilenme tarihi: servisçe bildirilmedi\nStandart GitHub çalıştırıcısı • Servis planları ücretsiz\nTakipçi, profil ve gelen DM dönüşümü: doğrulanmış hesap verisi yok."
   },
   "report_retry": 1796740077.454297,
-  "receipt_retry": 1796740237.8864126
+  "receipt_retry": 1796740237.8864126,
+  "daily_counts": {
+    "2026-12-08": {
+      "taranan": 410,
+      "eski": 372,
+      "tekrar": 1,
+      "kuyruktan_çıkan": 0
+    }
+  }
 }
