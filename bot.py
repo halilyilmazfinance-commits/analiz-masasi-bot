@@ -22,6 +22,7 @@ def notify(msg):
         try: requests.post("https://api.telegram.org/bot"+token+"/sendMessage",json={"chat_id":chat,"text":msg},timeout=15)
         except requests.RequestException: pass
 def scan(s):
+    from quality import duplicate, canonical
     found=[]
     for source in json.loads(Path("sources.json").read_text()):
         try:
@@ -36,7 +37,7 @@ def scan(s):
                 if not link.startswith("https://"): continue
                 title=e.get("title","")
                 ident=hashlib.sha256(re.sub(r"\W+","",title.lower()).encode()).hexdigest()
-                if ident in s["seen"]: continue
+                if ident in s["seen"] or duplicate(title,link,s.get("events",[])): continue
                 found.append({"id":ident,"source":source["name"],"title":title,"url":link,"summary":re.sub("<[^>]+>","",e.get("summary",""))[:2000],"age":int(age)})
         except Exception: print("Source unavailable:",source["name"])
     return sorted(found,key=lambda x:x["age"])[:15]
@@ -94,14 +95,23 @@ def main():
     if not isinstance(x,dict): raise RuntimeError("Invalid editorial result")
     print("Editorial response parsed successfully")
     item=next((i for i in items if i["id"]==x.get("id")),None)
-    if not item or not 80<=int(x.get("score",0))<=100: return
+    if not item or not 80<=int(x.get("score",0))<=100:
+        print("Skipped: editorial score or candidate ID")
+        return
     body=str(x.get("text","")).strip()
     if len(body)>230 or not body: return
     if re.search(r"https?://",body): return
     score=int(x["score"])
     interval=900 if score>=90 else (1800 if len(items)>=4 else 2700)
     if NOW-max(s.get("last_sent",0),s.get("last_submit",0))<interval: return
+    from quality import validate, hashtag_policy
+    if not validate(item,x):
+        print("Skipped: factual or text validation")
+        return
+    x["text"]=hashtag_policy(x["text"],x.get("category","macro"),item["id"])
     if publish(s,save,item,x):
+        s["events"]=[e for e in s.get("events",[]) if NOW-e["time"]<90*86400]+[{"title":item["title"],"url":item["url"],"time":NOW}]
+        save(s)
         notify("Analiz Masası: Buffer gönderiyi kabul etti. X yayın durumu ayrıca kontrol edilir.")
 if __name__=="__main__":
     try: main()
