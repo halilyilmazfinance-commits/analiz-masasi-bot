@@ -42,7 +42,7 @@ def publish(s,save,item,x):
     text=str(x["text"]).strip()+" "+item["url"]
     assets=""
     try:
-        path=render(str(x["headline"]),item["source"],int(x["score"]))
+        path=render(str(x["headline"]),item["source"],int(x["score"]),category=x.get("category","macro"))
         cloud=os.environ["CLOUDINARY_CLOUD_NAME"]
         key=os.environ["CLOUDINARY_API_KEY"]
         secret=os.environ["CLOUDINARY_API_SECRET"]
