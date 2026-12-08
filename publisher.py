@@ -10,6 +10,9 @@ def gql(s,save,q):
     limit=1000 if s.get("pending") and (q.startswith("{post") or s["pending"].get("critical")) else 850
     if now<s.get("blocked_until",0) or not reserve(s,save,"calls",[(900,150),(DAY,600),(30*DAY,limit)]):
         raise RuntimeError("Buffer budget or cooldown active")
+    if q.startswith("mutation"):
+        s["pending"]["phase"]="transmitting"
+        save(s)
     r=requests.post("https://api.buffer.com",headers={"Authorization":"Bearer "+os.environ["BUFFER_API_KEY"]},json={"query":q},timeout=30)
     if r.status_code==429:
         s["blocked_until"]=cooldown(r,86400)
@@ -28,11 +31,14 @@ def channel(s,save):
     orgs=gql(s,save,"{account{organizations{id}}}")["account"]["organizations"]
     matches=[]
     for org in orgs:
-        rows=gql(s,save,"{channels(input:{organizationId:"+json.dumps(org["id"])+"}){id name displayName service isDisconnected isLocked}}")["channels"]
+        rows=gql(s,save,"{channels(input:{organizationId:"+json.dumps(org["id"])+"}){id name displayName externalLink service isDisconnected isLocked}}")["channels"]
         for c in rows:
-            exact=(c["name"].lstrip("@").casefold()==target) if target else any(normalize(v or "")=="analizmasasi" for v in (c["name"],c["displayName"]))
+            from urllib.parse import urlsplit
+            profile=urlsplit(c.get("externalLink") or "")
+            profile_handle=profile.path.strip("/").casefold() if profile.hostname in ("twitter.com","www.twitter.com","x.com","www.x.com") else ""
+            exact=target in (c["name"].lstrip("@").casefold(),profile_handle)
             if c["service"].lower() in ("twitter","x") and exact and not (c["isLocked"] or c["isDisconnected"]):
-                matches.append({"id":c["id"],"org":org["id"],"handle":c["name"].lstrip("@")})
+                matches.append({"id":c["id"],"org":org["id"],"handle":target})
     if len(matches)!=1: raise RuntimeError("Analiz Masası X channel not uniquely identified")
     s["channel"]=matches[0]
     save(s)
@@ -76,7 +82,7 @@ def publish(s,save,item,x):
                 evidence=[ref["id"] for ref in x["evidence"]])
     if item.get("prior"):
         record.update(prior=item["prior"],revision=item["revision"])
-    s["pending"]={"event":item["id"],"started":now,"text":text,"record":record,"critical":critical}
+    s["pending"]={"event":item["id"],"started":now,"text":text,"record":record,"critical":critical,"phase":"prepared"}
     save(s)
     query="mutation{createPost(input:{text:"+json.dumps(text,ensure_ascii=False)+",channelId:"+json.dumps(c["id"])+",schedulingType:automatic,mode:shareNow"+assets+"}){... on PostActionSuccess{post{id status sentAt externalLink}} ... on MutationError{message}}}"
     result=gql(s,save,query)["createPost"]
@@ -118,6 +124,13 @@ def reconcile(s,save):
     if not p:
         return True
     now=time.time()
+    # Job 147486750578's successor run 48069831480 failed inside the pre-request
+    # reservation push. Its exact dispatch never reached requests.post.
+    proven_unsent=(p.get("event")=="5707fb4cf522b947f102380207802b88c3dbaa84290d8cbd9cb8519422e618e3" and p.get("started")==1796736292.249195)
+    if not p.get("post_id") and (p.get("phase")=="prepared" or proven_unsent):
+        s["pending"]=None
+        save(s)
+        return True
     if now<p.get("check_after",0) or now<s.get("blocked_until",0):
         return False
     p["check_after"]=now+(3600 if now-p["started"]>3600 else 900)

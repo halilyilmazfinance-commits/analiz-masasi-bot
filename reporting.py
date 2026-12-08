@@ -88,3 +88,27 @@ def report(s,save,notify,now):
     if notify("\n".join(lines)):
         s["last_report"]=str(target)
         save(s)
+
+
+def observed_preferences(events,now):
+    """Compare like posts with mature, measured impressions and replies."""
+    groups=defaultdict(lambda:defaultdict(list))
+    for e in events:
+        if not DAY<=now-e["time"]<=30*DAY:
+            continue
+        m=e.get("metrics",{})
+        views=m.get("impressions")
+        replies=m.get("comments",m.get("replies"))
+        if not views or replies is None: continue
+        for field in ("series","tags","interval","image","cta","category"):
+            keys=e.get(field,[]) if field=="tags" else [e.get(field)]
+            for key in keys:
+                if key is not None:
+                    groups[field][key].append((replies,views))
+    preferences={}
+    for field,values in groups.items():
+        eligible={k:sum(a for a,b in v)/sum(b for a,b in v) for k,v in values.items()
+                  if len(v)>=5 and sum(b for a,b in v)>=1000}
+        if len(eligible)>1 and max(eligible.values())>min(eligible.values()):
+            preferences[field]=sorted(eligible,key=eligible.get,reverse=True)
+    return preferences

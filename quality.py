@@ -22,11 +22,13 @@ def validate(item,x):
     def nums(t): return set(re.findall(r"(?<!\w)\d+(?:[.,]\d+)?",t))
     if not nums(" ".join(str(x.get(k,"")) for k in ("headline","text","impact","fact","reference"))).issubset(nums(evidence)): return False
     return True
-def hashtag_policy(text,category,ident):
+def hashtag_policy(text,category,ident,preferred=()):
     tags={"metals":["Altın","Gümüş"],"energy":["Petrol","Enerji"],"crypto":["Kripto","Bitcoin"],"centralbank":["MerkezBankası","Faiz"],"turkey":["TürkiyeEkonomisi","Ekonomi"],"macro":["Ekonomi","Piyasalar"],"equities":["Borsa","Finans"]}
     text=re.sub(r"(?<!\w)#[\w]+","",text).strip()
     text=re.sub(r" +"," ",text)
     pool=list(dict.fromkeys(["AnalizMasası"]+tags.get(category,["Ekonomi"])+["Finans","Piyasalar","Ekonomi","EkonomiHaberleri","PiyasaGündemi","FinansHaberleri"]))
+    rank={tag.lstrip("#"):i for i,tag in enumerate(preferred)}
+    pool=sorted(pool,key=lambda t:-1 if t=="AnalizMasası" else rank.get(t,len(rank)))
     n=int(ident[:2],16)%100
     limit=8 if n<40 else 6 if n<65 else 4 if n<85 else 2 if n<95 else 0
     for tag in dict.fromkeys(pool[:limit]):
