@@ -34,6 +34,23 @@ jobs:
         run: |
           python -m compileall -q .
           python -m unittest discover -v
+      - name: Verify new publication layout on a real archived story
+        if: github.event_name == 'push'
+        run: |
+          python - <<'PY'
+          from test_post_format import example
+          from post_format import build
+          from impact_card import render_card
+          item, draft = example()
+          render_card(item, draft, "impact-preview.png")
+          print(build(item, draft)[1][0])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: impact-preview
+          path: impact-preview.png
+          retention-days: 3
       - name: Scan and publish
         env:
           X_HANDLE: 'Analizmasasi1'

@@ -24,5 +24,8 @@ def local_item(items):
                     text=bank+" "+verb+"."
                     return dict(id=i["id"],headline=text,text=text,points=[29,24,20,12,8],stars=3,
                                 category="centralbank",kind="haber",cta="yok",series="Veriyi Yorumluyor",
+                                question=bank+" kararından sonra hangi faiz göstergesini izlersiniz?",
+                                products=[dict(asset={"Federal Reserve":"ABD tahvilleri","ECB":"EURUSD","Bank of England":"GBPUSD"}.get(i["source"],""),
+                                    direction="belirsiz",reason="Faiz etkisi, kararın önceden ne ölçüde fiyatlandığına bağlı.",quote=sentence.strip())],
                                 evidence=[{"id":i["id"],"quote":sentence}])
     return {}

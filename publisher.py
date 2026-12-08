@@ -50,15 +50,15 @@ def publish(s,save,item,x):
     critical=x["stars"]==3 and x["score"]>=90
     limit=950 if critical else 850
     if now<s.get("blocked_until",0) or len([t for t in s.get("calls",[]) if now-t<30*DAY])+3>limit: return False
-    from quality import within_x_limit
-    if not within_x_limit(x["text"],item["url"]): return False
-    c=channel(s,save)
-    text=str(x["text"]).strip()+" "+item["url"]
+    from post_format import build
+    from impact_card import render_card
+    from reporting import observed_preferences
+    full,compact=build(item,x,observed_preferences(s.get("events",[]),now).get("tags",[]))
     assets=""
     try:
-        if os.getenv("CLOUDINARY_FREE_TIER")!="true" or x["score"]<85:
+        if os.getenv("CLOUDINARY_FREE_TIER")!="true" or (full and full[1]>=7 and x["score"]<85):
             raise ValueError("Text edition")
-        path=render(str(x["headline"]),item["source"],int(x["score"]),category=x.get("category","macro"), series=x.get("series",""), stamp=item["stamp"], stars=x["stars"], fact=x.get("fact",""),impact=x.get("impact",""))
+        path=render_card(item,x)
         cloud=os.environ["CLOUDINARY_CLOUD_NAME"]
         key=os.environ["CLOUDINARY_API_KEY"]
         secret=os.environ["CLOUDINARY_API_SECRET"]
@@ -76,11 +76,20 @@ def publish(s,save,item,x):
             url=r.json().get("secure_url","")
             if url.startswith("https://"): assets=",assets:[{image:{url:"+json.dumps(url)+"}}]"
     except Exception: print("Media unavailable; text fallback")
+    available=[v for v in (full,compact if assets else None) if v]
+    if not available:
+        print("Ürün gerekçesi için görsel gerekli; yükleme doğrulanmadı.")
+        return False
+    chosen=max(available,key=lambda v:v[1])
+    body,_,invitation=chosen
+    if not invitation and x["cta"] in ("dm","takip"): x["cta"]="yorum"
+    c=channel(s,save)
+    text=body+" "+item["url"]
     # Persist intent BEFORE mutation. Never automatically retry an uncertain submission.
     if not fresh(item["stamp"],time.time()): return False
     record=dict(title=item["title"],url=item["url"],source=item["source"],time=now,
                 kind=x["kind"],cta=x["cta"],series=x.get("series",""),category=x.get("category","macro"),
-                stars=x["stars"],headline=x["headline"],tags=re.findall(r"#\w+",text),score=x["score"],interval=x["interval"],image=bool(assets),
+                stars=x["stars"],headline=x["headline"],products=x["products"],question=x["question"],format_version=2,tags=re.findall(r"#\w+",text),score=x["score"],interval=x["interval"],image=bool(assets),
                 evidence=[ref["id"] for ref in x["evidence"]])
     if item.get("prior"):
         record.update(prior=item["prior"],revision=item["revision"])
