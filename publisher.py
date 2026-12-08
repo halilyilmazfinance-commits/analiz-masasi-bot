@@ -5,7 +5,8 @@ from graphics import render
 def gql(s,save,q):
     now=time.time()
     s["calls"]=[x for x in s.get("calls",[]) if now-x<2592000]
-    if len(s["calls"])>=850: raise RuntimeError("Buffer budget exhausted")
+    limit=1000 if q.startswith("{posts") and s.get("pending") else 850
+    if len(s["calls"])>=limit: raise RuntimeError("Buffer budget exhausted")
     if now<s.get("blocked_until",0): raise RuntimeError("Buffer rate limited")
     s["calls"].append(now)
     save(s)
@@ -38,6 +39,7 @@ def channel(s,save):
 def publish(s,save,item,x):
     now=time.time()
     if s.get("pending"): return False
+    if len([t for t in s.get("calls",[]) if now-t<2592000])>=850: return False
     c=channel(s,save)
     text=str(x["text"]).strip()+" "+item["url"]
     assets=""
