@@ -79,6 +79,6 @@ def main():
 if __name__=="__main__":
     try: main()
     except Exception as e:
-        print("Bot stopped:",type(e).__name__)
-        notify("Analiz Masası hata: "+type(e).__name__+"; GitHub Actions kontrol edilmeli.")
+        print("Bot stopped:",type(e).__name__, str(e) if isinstance(e,RuntimeError) else "Details withheld to protect credentials")
+        notify("Analiz Masası hata: "+type(e).__name__+" "+(str(e) if isinstance(e,RuntimeError) else "")+"; GitHub Actions kontrol edilmeli.")
         raise SystemExit(1)
