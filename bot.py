@@ -22,7 +22,7 @@ def save(s):
             subprocess.run(["git","rebase","FETCH_HEAD"],check=True)
         else: raise RuntimeError("Could not persist publication state")
     elif diff.returncode!=0: raise RuntimeError("State persistence failed")
-from admin_messages import notify
+from admin_messages import notify as send_admin
 
 
 def scan(s):
@@ -109,6 +109,8 @@ def main():
     s["seen"]={k:t for k,t in s["seen"].items() if NOW-t<90*DAY}
     s["events"]=[e for e in s.get("events",[]) if NOW-e["time"]<90*DAY]
     s["submissions"]=[t for t in s.get("submissions",[]) if NOW-t<90*DAY]
+    def notify(message):
+        return send_admin(message,s,save)
     if s.get("pending"):
         reconcile(s,save)
     from operations import update_calendar, alerts, daily_budget
@@ -182,5 +184,5 @@ if __name__=="__main__":
         for frame in traceback.extract_tb(e.__traceback__):
             print("Error location:",Path(frame.filename).name,frame.lineno,frame.name)
         print("Bot stopped:",type(e).__name__, str(e) if isinstance(e,RuntimeError) else "Details withheld to protect credentials")
-        notify("Analiz Masası hata: "+type(e).__name__+" "+(str(e) if isinstance(e,RuntimeError) else "")+"; GitHub Actions kontrol edilmeli.")
+        send_admin("Analiz Masası hata: "+type(e).__name__+" "+(str(e) if isinstance(e,RuntimeError) else "")+"; GitHub Actions kontrol edilmeli.")
         raise SystemExit(1)

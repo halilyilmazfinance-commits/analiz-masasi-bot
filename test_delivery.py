@@ -49,3 +49,27 @@ class DeliveryTests(unittest.TestCase):
             self.assertTrue(s["reports"])
             report(s,lambda s:None,lambda msg:True,1796741000)
             self.assertIn("last_report",s)
+
+
+    def test_bind_private_admin_only(self):
+        try:
+            import cryptography
+        except ImportError:
+            self.skipTest("cryptography unavailable")
+        from admin_messages import notify
+        from unittest.mock import Mock
+        def telegram(url,json,timeout):
+            method=url.rsplit("/",1)[1]
+            expected={"id":404,"type":"private","username":"KazananKl"}
+            results={"getChat":None,"getMe":{"username":"AnalizMasasixRapor_bot"},
+                     "getWebhookInfo":{"url":""},
+                     "getUpdates":[{"message":{"chat":expected,"from":expected,"text":"/start rapor"}}],
+                     "sendMessage":{"chat":expected}}
+            reply=Mock(ok=True)
+            reply.json.return_value={"result":results[method]}
+            if method=="sendMessage": self.assertEqual(json["chat_id"],404)
+            return reply
+        with patch.dict("os.environ",{"TELEGRAM_BOT_TOKEN":"fixture","TELEGRAM_CHAT_ID":""}),patch("requests.post",side_effect=telegram):
+            state={}
+            self.assertTrue(notify("rapor",state,lambda s:None))
+            self.assertIn("admin_binding",state)
