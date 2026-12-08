@@ -67,7 +67,7 @@ def scan(s):
     return s["queue"]
 
 
-def editorial(s, items, kind, cta):
+def editorial(s, items, kind, cta,repair=""):
     from newsroom import reserve, cooldown, DAY
     from offline import local_item
     if os.getenv("GEMINI_FREE_TIER") != "true" or not os.getenv("GEMINI_API_KEY"):
@@ -75,6 +75,7 @@ def editorial(s, items, kind, cta):
     if not reserve(s,save,"gemini",[(60,2),(DAY,24),(30*DAY,600)]):
         return local_item(items)
     prompt = Path("editorial.txt").read_text(encoding="utf8")
+    if repair: prompt+="\nÖnceki taslak reddedildi. Bu hatayı gider: "+repair
     prompt += "\nTercih edilen tür ve çağrı: "+kind+", "+cta+". Uygun değilse haber ve yok kullan."
     from reporting import observed_preferences
     prompt += "\nGerçek ölçümlerden gelen tercihler (yalnızca konu uygunsa): "+json.dumps(observed_preferences(s["events"],NOW),ensure_ascii=False)
@@ -145,7 +146,24 @@ def main():
             if match not in batch: batch.append(match)
             break
     x=reviewed or editorial(s,batch,kind,cta)
-    item=next((i for i in batch if i["id"]==x.get("id")),None)
+    from post_format import build,FormatError
+    for attempt in range(2):
+        item=next((i for i in batch if i["id"]==x.get("id")),None)
+        if not item: return
+        try:
+            if not validate(item,x): raise FormatError("Metin veya veri doğrulanamadı")
+            if not reviewed and not evidence_ok(item,batch,x.get("evidence")):
+                raise FormatError("Bağımsız kaynak kanıtı eksik")
+            if item.get("prior"):
+                x["headline"]="Düzeltme • "+x["headline"]
+                x["series"]="Güncelleme"
+            build(item,x)
+            break
+        except (FormatError,TypeError) as exc:
+            if attempt or reviewed:
+                print("Zorunlu yayın alanları doğrulanamadı; gönderi engellendi.")
+                return
+            x=editorial(s,batch,kind,cta,repair=str(exc)[:180])
     from operations import count
     score=score_of(x)
     if not item or x.get("stars") not in (2,3) or score<80 or not (reviewed or evidence_ok(item,batch,x.get("evidence"))):
@@ -162,14 +180,10 @@ def main():
         return
     interval=900 if score>=90 and x["stars"]==3 else (1800 if len(items)>=4 else 2700)
     if today>=daily_budget(s,NOW) and not (score>=90 and x["stars"]==3): return
-    if item.get("prior"):
-        x["text"]="Düzeltme • "+x["text"]
-        x["series"]="Güncelleme"
     if NOW-last<interval or (today>=12 and interval!=900):
         return
     x["score"]=score
     x["interval"]=interval
-    x["text"]=hashtag_policy(x["text"],x.get("category","macro"),item["id"],observed_preferences(s["events"],NOW).get("tags",[]))
     if publish(s,save,item,x):
         print("Buffer gönderimi kaydedildi.")
         reconcile(s,save)

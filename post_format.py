@@ -1,0 +1,114 @@
+"""Deterministic publication contract. All text and image variants share these checks."""
+import re
+import unicodedata
+from quality import within_x_limit
+
+# An asset may be discussed only when the evidence identifies it or a recognized transmission channel.
+# Each rule lists source anchors, a second set of anchors for the rationale, and relevant tag candidates.
+RULES={
+ "XAUUSD":("altın|gold|bullion|real yield|reel faiz","altın|ons|getiri|faiz|dolar|talep","Altın OnsAltın XAUUSD DeğerliMetaller Emtia"),
+ "XAGUSD":("gümüş|silver","gümüş|sanayi|talep|arz","Gümüş XAGUSD DeğerliMetaller Emtia"),
+ "EURUSD":("euro area|eurozone|key ecb interest rates|ecb|avrupa merkez bankası|euro/dolar|eurusd|avro bölgesi","avro|euro|faiz|dolar|getiri|politika","EURUSD Euro Döviz Forex"),
+ "GBPUSD":("bank of england|bank rate|sterlin|pound sterling|gbpusd","sterlin|faiz|getiri|dolar","GBPUSD Sterlin Döviz Forex"),
+ "USDJPY":("bank of japan|boj|japon yeni|usd.?jpy","yen|faiz|japon|getiri","USDJPY JaponYeni Döviz Forex"),
+ "USDTRY":("tcmb|türk lirası|lira kuru|dolar/tl|usdtry","lira|dolar|kur|faiz","USDTRY DolarTL TürkLirası Döviz"),
+ "EURTRY":("euro/tl|avro/tl|eurtry|türk lirası","lira|euro|avro|kur","EURTRY EuroTL TürkLirası Döviz"),
+ "Gram altın":("gram altın|türkiye.*altın","ons|altın|kur","GramAltın Altın TürkLirası Emtia"),
+ "WTI":("crude oil|petrol|oil invent|oil suppl|opec|wti","stok|petrol|arz|talep|üretim","WTI Petrol HamPetrol Enerji Emtia"),
+ "Brent":("crude oil|petrol|brent|opec|oil suppl","stok|petrol|arz|talep|üretim","Brent Petrol HamPetrol Enerji Emtia"),
+ "Doğal gaz":("doğal gaz|doğalgaz|natural gas|lng","gaz|stok|arz|talep","DoğalGaz Enerji Emtia LNG"),
+ "Bitcoin":("bitcoin|btc","bitcoin|fon|arz|talep|likidite","Bitcoin BTC Kripto DijitalVarlıklar"),
+ "Ethereum":("ethereum|ether\\b","ethereum|ağ|fon|talep|arz","Ethereum ETH Kripto DijitalVarlıklar"),
+ "DXY":("federal reserve|fomc|dollar index|dolar endeksi|u.s. inflation|abd enflasyon","dolar|faiz|getiri|fed","DXY DolarEndeksi Dolar Döviz"),
+ "ABD tahvilleri":("federal reserve|fomc|target range|treasury yield|abd tahvil|u.s. inflation|nonfarm payroll|fed faiz","faiz|getiri|vade|tahvil|enflasyon","ABDTahvilleri Tahvil Faiz SabitGetiri"),
+ "Nasdaq":("nasdaq|semiconductor|yarı iletken|teknoloji hisseleri","teknoloji|çip|kâr|gelir|maliyet","Nasdaq Teknoloji Borsa HisseSenedi"),
+ "S&P 500":("s&p 500|sp500|abd borsaları|us equities","kâr|faiz|değerleme|hisse","SP500 ABDBorsaları Borsa HisseSenedi"),
+ "Dow Jones":("dow jones|dow industrial","sanayi|faiz|hisse|kâr","DowJones ABDBorsaları Borsa HisseSenedi"),
+ "BIST 100":("bist|borsa istanbul|bist 100","hisse|kâr|faiz|borsa","BIST100 Borsaİstanbul HisseSenedi Borsa"),
+ "Yatırım fonları":("yatırım fon|investment fund|etf","fon|portföy|giriş|çıkış","YatırımFonları Fon Portföy SermayePiyasaları"),
+ "Maden hisseleri":("kritik ham madde|critical mineral|critical raw material|madencilik|maden şirket","proje|tedarik|maden|finansman|maliyet|arz","Madencilik MadenHisseleri KritikMineraller Emtia Sanayi"),
+ "Bakır":("bakır|copper","bakır|talep|arz|üretim","Bakır SanayiMetalleri Emtia Sanayi"),
+ "Banka hisseleri":("bankacılık|banka hisseleri|bank earnings|bank profits","marj|kredi|faiz|kâr|sermaye","Bankacılık BankaHisseleri HisseSenedi Finans"),
+}
+EXTRA=(("tedarik|supply chain","TedarikZinciri"),("avrupa birliği|avrupa komisyonu|\\bab\\b|european commission","AvrupaBirliği"),
+       ("faiz|interest rate|policy rate","Faiz"),("üretim|production","Üretim"),("enflasyon|inflation","Enflasyon"),
+       ("istihdam|employment|payroll","İstihdam"),("yatırım|investment","Yatırım"),("ihracat|export","İhracat"),
+       ("enerji|energy","Enerji"),("petrol|crude","Petrol"))
+DIRECTIONS={"yükseliş":"↑","düşüş":"↓","belirsiz":"↔"}
+UNSAFE=re.compile(r"garanti(?:li)? (?:kazanç|getiri|kâr)|kesin(?:likle)? (?:yüksel|düş|art|azal)|mutlaka (?:al|sat)|\b(?:kaçırma|risksiz|uçacak|çakılacak)\b",re.I)
+ABSOLUTE=re.compile(r"\b(?:yükselecek|düşecek|kazanacak|kesindir|artacaktır|azalacaktır|alınmalı|satılmalı|yükselecektir|düşecektir)\b",re.I)
+GENERIC={"hangi","nasıl","neden","sizce","siz","haber","varlık","piyasa","bekliyor","etkiler","gelişme","izlersiniz","düşünüyorsunuz","genel","fiyat","veri","sonra"}
+
+class FormatError(ValueError):
+    pass
+
+
+def clean(value,limit):
+    if not isinstance(value,str) or not 1<=len(value.strip())<=limit or re.search(r"[\n\r#]|https?://|@\w",value):
+        raise FormatError("Alan eksik, uzun veya dış bağlantı içeriyor")
+    value=unicodedata.normalize("NFC"," ".join(value.split()))
+    if UNSAFE.search(value): raise FormatError("Kesin yön veya getiri vaadi")
+    return value
+
+
+def roots(text):
+    return {t[:5] for t in re.findall(r"[^\W\d_]{3,}",text.lower()) if t not in GENERIC}
+
+
+def build(item,x,preferred=()):
+    if x.get("stars") not in (2,3) or type(x.get("stars")) is not int:
+        raise FormatError("Önem yıldızı eksik")
+    headline=clean(x.get("headline"),115)
+    question=clean(x.get("question"),95)
+    data=item["title"]+" "+item["summary"]
+    impacts=x.get("products")
+    if not isinstance(impacts,list) or not 1<=len(impacts)<=3:
+        raise FormatError("Bir ila üç ilgili ürün gerekli")
+    tags=["AnalizMasası"]
+    used=set()
+    reasons=[]
+    numbers=lambda t:set(re.findall(r"\d+(?:[.,]\d+)?",t))
+    for row in impacts:
+        if not isinstance(row,dict): raise FormatError("Ürün alanı geçersiz")
+        asset=row.get("asset")
+        direction=row.get("direction")
+        if not isinstance(asset,str) or not isinstance(direction,str) or asset not in RULES or asset in used or direction not in DIRECTIONS:
+            raise FormatError("Ürün veya yön geçersiz")
+        signal,channel,pool=RULES[asset]
+        quote=clean(row.get("quote"),400)
+        reason=clean(row.get("reason"),130)
+        if quote not in data or not re.search(signal,quote,re.I):
+            raise FormatError("Ürün ile haber arasında kaynak kanıtı yok")
+        if len(reason.split())<4 or not re.search(channel,reason,re.I) or ABSOLUTE.search(reason):
+            raise FormatError("Ekonomik gerekçe eksik veya kesin yön içeriyor")
+        if not re.search(r"bilir|abilir|ebilir|bağlı|belirsiz|sınırlı|belirleyici|koşul|olası|netleşme",reason,re.I):
+            raise FormatError("Gerekçe koşullu olmalı")
+        if not numbers(reason).issubset(numbers(data)):
+            raise FormatError("Gerekçede kaynaksız rakam")
+        used.add(asset)
+        reasons.append(f"{asset} {DIRECTIONS[direction]} {reason.rstrip('.')}.")
+        tags.extend(pool.split())
+    if not question.endswith("?") or question.count("?")!=1 or len(question.split())<4 or not roots(question)&roots(data+" "+" ".join(used)):
+        raise FormatError("Soru güncel olay veya ürüne özgü olmalı")
+    if ABSOLUTE.search(question) or not numbers(headline+" "+question).issubset(numbers(data)):
+        raise FormatError("Başlık veya soruda doğrulanmamış iddia")
+    tags.extend(tag for pattern,tag in EXTRA if re.search(pattern,data,re.I))
+    tags+=["PiyasaAnalizi","Ekonomi"]
+    tags=list(dict.fromkeys(tags))
+    priority={t.lstrip("#"):n for n,t in enumerate(preferred)}
+    tags=tags[:1]+sorted(tags[1:],key=lambda t:priority.get(t,len(priority)))
+    prefix="★"*x["stars"]+" "+headline
+    short="Olası etki: "+", ".join(r["asset"]+" "+DIRECTIONS[r["direction"]] for r in impacts)
+    actions=x.get("cta","yorum")
+    invitation={"dm":"Genel sorular için DM.","takip":"Gelişmeleri takip edin."}.get(actions)
+    def fit(lines):
+        for count in range(min(8,len(tags)),0,-1):
+            for call in ([invitation,None] if invitation else [None]):
+                parts=[prefix,lines,question]+([call] if call else [])+[" ".join("#"+t for t in tags[:count])]
+                body="\n".join(parts)
+                if within_x_limit(body,item["url"]): return (body,count,call)
+        return None
+    full=fit("Olası etki: "+" ".join(reasons))
+    compact=fit(short+" • Gerekçe görselde.")
+    if not full and not compact: raise FormatError("Zorunlu alanlar X sınırına sığmıyor")
+    return full,compact
