@@ -16,7 +16,7 @@ THEMES={
 "scenario":("SENARYO ANALİZİ","#E7C47C","A/B","fork"),
 "update":("PİYASA GÜNCELLEMESİ","#BCC9D8","↻","update")}
 
-def render(headline,source,score,path="news.png",category="macro"):
+def render(headline,source,score,path="news.png",category="macro", series="", stamp=None, stars=None):
     label,accent,symbol,style=THEMES.get(category,THEMES["macro"])
     im=Image.new("RGB",(1600,900),"#091625")
     d=ImageDraw.Draw(im)
@@ -25,7 +25,7 @@ def render(headline,source,score,path="news.png",category="macro"):
     d.rectangle((45,45,1555,855),outline="#E7C47C",width=3)
     d.rectangle((70,70,1530,190),fill="#172B40")
     d.text((105,102),"ANALİZ MASASI",font=f(52,True),fill="#E7C47C")
-    d.text((1340,112),"★★★" if score>=90 else "★★",font=f(36),fill=accent)
+    d.text((1340,112),"★★★" if (stars or (3 if score>=90 else 2))==3 else "★★",font=f(36),fill=accent)
     d.rectangle((100,225,1100,290),fill=accent)
     d.text((122,237),label,font=f(32,True),fill="#091625")
     x,y=1300,470
@@ -68,6 +68,13 @@ def render(headline,source,score,path="news.png",category="macro"):
     else: raise ValueError("Headline too long")
     for i,line in enumerate(lines):
         d.text((105,330+i*(size+17)),line,font=font,fill="white")
+    if stamp:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        clock=datetime.fromtimestamp(stamp,ZoneInfo("Europe/Istanbul")).strftime("%d.%m.%Y  %H:%M TSİ")
+        d.text((1500,765),clock,font=f(26),fill="#BCC9D8",anchor="ra")
+    if series:
+        d.text((1500,805),str(series)[:32],font=f(26,True),fill=accent,anchor="ra")
     d.line((100,730,1500,730),fill="#E7C47C",width=2)
     d.text((105,750),"Kaynak: "+str(source)[:65],font=f(27),fill="#BCC9D8")
     d.text((105,800),"Gündemi Anla, Piyasayı Takip Et.",font=f(26),fill="#E7C47C")
