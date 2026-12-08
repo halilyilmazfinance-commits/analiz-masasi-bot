@@ -1,0 +1,31 @@
+import re,unicodedata
+from urllib.parse import urlsplit,urlunsplit
+def canonical(url):
+    p=urlsplit(url)
+    return urlunsplit((p.scheme,p.netloc.lower(),p.path.rstrip("/"),"",""))
+def words(t):
+    return set(re.findall(r"\w+",unicodedata.normalize("NFKC",t).casefold()))
+def duplicate(title,url,events):
+    a=words(title)
+    for e in events:
+        if canonical(url)==canonical(e["url"]): return True
+        b=words(e["title"])
+        if len(a|b)>=5 and len(a&b)/len(a|b)>=0.8: return True
+    return False
+def validate(item,x):
+    if not isinstance(x.get("headline"),str) or not x["headline"].strip(): return False
+    evidence=item["title"]+" "+item["summary"]
+    # Reject numeric claims absent from the supplied primary source.
+    def nums(t): return set(re.findall(r"(?<!\w)\d+(?:[.,]\d+)?",t))
+    if not nums(x["headline"]+" "+x["text"]).issubset(nums(evidence)): return False
+    return True
+def hashtag_policy(text,category,ident):
+    tags={"metals":["Altın","Gümüş"],"energy":["Petrol","Enerji"],"crypto":["Kripto","Bitcoin"],"centralbank":["MerkezBankası","Faiz"],"turkey":["TürkiyeEkonomisi","Ekonomi"],"macro":["Ekonomi","Piyasalar"],"equities":["Borsa","Finans"]}
+    text=re.sub(r"(?<!\w)#[\w]+","",text).strip()
+    text=re.sub(r" +"," ",text)
+    pool=["AnalizMasası"]+tags.get(category,["Ekonomi"])+["Finans","Piyasalar"]
+    n=int(ident[:2],16)%100
+    limit=5 if n<65 else 3 if n<85 else 1 if n<95 else 0
+    for tag in dict.fromkeys(pool[:limit]):
+        if len(text+" #"+tag)<=230: text+=" #"+tag
+    return text
