@@ -69,6 +69,7 @@ def editorial(s, items, kind, cta):
         headers={"x-goog-api-key":os.environ["GEMINI_API_KEY"]},
         json={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"responseMimeType":"application/json","temperature":0.1}},timeout=50)
     if r.status_code!=200:
+        print("Gemini HTTP",r.status_code)
         s["gemini_after"]=cooldown(r)
         save(s)
         return local_item(items)
@@ -105,11 +106,19 @@ def main():
     if today>=15 or len(recent)>=360 or NOW-last<900:
         return
     kind,cta=plan(s["events"],NOW,optimize(s["events"],NOW))
-    batch=items[:24]
-    x=editorial(s,batch,kind,cta)
+    batch=sorted(items,key=lambda i:(not i["primary"],-i["stamp"]))[:32]
+    # A repo-reviewed bilingual story must still match the current source and time window.
+    reviewed={}
+    for record in json.loads(Path("reviewed.json").read_text(encoding="utf8")):
+        match=next((i for i in items if i["url"]==record["url"] and i["title"]==record["exact_title"]),None)
+        if match and fresh(datetime.fromisoformat(record["checked_at"]).timestamp(),NOW):
+            reviewed=dict(record,id=match["id"],evidence=[{"id":match["id"],"quote":match["title"]},{"id":record["other_url"],"quote":""}])
+            if match not in batch: batch.append(match)
+            break
+    x=reviewed or editorial(s,batch,kind,cta)
     item=next((i for i in batch if i["id"]==x.get("id")),None)
     score=score_of(x)
-    if not item or x.get("stars") not in (2,3) or score<80 or not evidence_ok(item,batch,x.get("evidence")):
+    if not item or x.get("stars") not in (2,3) or score<80 or not (reviewed or evidence_ok(item,batch,x.get("evidence"))):
         print("Yayın koşullarını karşılayan teyitli haber yok.")
         return
     if not fresh(item["stamp"],time.time()) or not validate(item,x):
