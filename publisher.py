@@ -23,16 +23,16 @@ def normalize(v):
     return re.sub(r"[^a-z0-9]","",unicodedata.normalize("NFKD",v.lower().replace("ı","i")).encode("ascii","ignore").decode())
 
 def channel(s,save):
-    if s.get("channel"): return s["channel"]
+    target=os.getenv("X_HANDLE","Analizmasasi1").strip().lstrip("@").casefold() or "analizmasasi1"
+    if s.get("channel",{}).get("handle","").casefold()==target: return s["channel"]
     orgs=gql(s,save,"{account{organizations{id}}}")["account"]["organizations"]
     matches=[]
     for org in orgs:
         rows=gql(s,save,"{channels(input:{organizationId:"+json.dumps(org["id"])+"}){id name displayName service isDisconnected isLocked}}")["channels"]
         for c in rows:
-            target=os.getenv("X_HANDLE","").strip().lstrip("@").casefold()
             exact=(c["name"].lstrip("@").casefold()==target) if target else any(normalize(v or "")=="analizmasasi" for v in (c["name"],c["displayName"]))
             if c["service"].lower() in ("twitter","x") and exact and not (c["isLocked"] or c["isDisconnected"]):
-                matches.append({"id":c["id"],"org":org["id"]})
+                matches.append({"id":c["id"],"org":org["id"],"handle":c["name"].lstrip("@")})
     if len(matches)!=1: raise RuntimeError("Analiz Masası X channel not uniquely identified")
     s["channel"]=matches[0]
     save(s)

@@ -36,7 +36,7 @@ jobs:
           python -m unittest discover -v
       - name: Scan and publish
         env:
-          X_HANDLE: ${{ vars.ANALIZ_MASASI_X_HANDLE }}
+          X_HANDLE: 'Analizmasasi1'
           GEMINI_FREE_TIER: 'true'
           CLOUDINARY_FREE_TIER: 'true'
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
