@@ -1,21 +1,90 @@
-from datetime import datetime,timedelta
+import json
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+from newsroom import DAY, MIX
+
+
+def collect_metrics(s,save,now):
+    from publisher import gql
+    c=s.get("channel")
+    if not c or not s.get("events") or now<s.get("metrics_after",0):
+        return
+    s["metrics_after"]=now+DAY
+    save(s)
+    if sum(now-t<30*DAY for t in s.get("calls",[]))>=700:
+        return
+    query="{posts(first:50,input:{organizationId:"+json.dumps(c["org"])+",filter:{status:[sent],channelIds:["+json.dumps(c["id"])+"]}}){edges{node{id metrics{type value unit} metricsUpdatedAt}}}}"
+    try:
+        rows=gql(s,save,query)["posts"]["edges"]
+        indexed={e.get("post_id"):e for e in s["events"] if e.get("post_id")}
+        for row in rows:
+            node=row["node"]
+            event=indexed.get(node["id"])
+            if event is None or not node.get("metricsUpdatedAt"):
+                continue
+            values={m["type"].lower():m["value"] for m in node.get("metrics") or [] if type(m.get("value")) in (float,int) and m["value"]>=0}
+            if values:
+                event.update(metrics=values,metrics_at=node["metricsUpdatedAt"])
+        s["metric_status"]="ok"
+    except Exception:
+        s["metric_status"]="erişilemedi"
+    save(s)
+
+
+def optimize(events,now):
+    totals=defaultdict(list)
+    for e in events:
+        if not DAY<=now-e["time"]<=30*DAY or e.get("kind") not in MIX:
+            continue
+        m=e.get("metrics",{})
+        views=m.get("impressions")
+        replies=m.get("comments",m.get("replies"))
+        if views and replies is not None:
+            totals[e["kind"]].append((replies,views))
+    eligible={k:sum(a for a,b in vs)/sum(b for a,b in vs) for k,vs in totals.items() if len(vs)>=5 and sum(b for a,b in vs)>=1000}
+    weights=dict(MIX)
+    if len(eligible)>=2:
+        best=max(eligible,key=eligible.get)
+        worst=min(eligible,key=eligible.get)
+        if best!=worst and eligible[best]>eligible[worst]*1.1:
+            weights[best]+=.02
+            weights[worst]-=.02
+    return weights
+
 
 def report(s,save,notify,now):
     tz=ZoneInfo("Europe/Istanbul")
     dt=datetime.fromtimestamp(now,tz)
-    day=dt.date()
-    if dt.hour!=0: return
-    yesterday=day-timedelta(days=1)
-    key=str(yesterday)
-    if s.get("last_report")==key: return
-    dates=[datetime.fromtimestamp(t,tz).date() for t in s.get("submissions",[])]
-    daily=dates.count(yesterday)
-    weekly=sum(yesterday-timedelta(days=6)<=d<=yesterday for d in dates)
-    calls=sum(now-t<2592000 for t in s.get("calls",[]))
-    msg=f"Analiz Masası | {key}\nBuffer kabul edilen gönderi: {daily}\n30 günlük yerel API sayacı: {calls}/850\nBekleyen gönderi: {bool(s.get('pending'))}"
-    if day.weekday()==0: msg+=f"\nSon 7 gün kabul edilen gönderi: {weekly}"
-    msg+="\nX erişim, takipçi ve etkileşim verileri doğrulanmadı."
-    s["last_report"]=key
-    save(s)
-    notify(msg)
+    target=dt.date() if (dt.hour,dt.minute)>=(23,55) else dt.date()-timedelta(days=1)
+    if s.get("last_report")==str(target):
+        return
+    end=datetime.combine(target+timedelta(days=1),datetime.min.time(),tz).timestamp()
+    rows=s.get("events",[])
+    period=lambda days,offset=0:[e for e in rows if end-(days+offset)*DAY<=e["time"]<end-offset*DAY and e.get("link")]
+    daily=period(1)
+    calls=sum(now-t<30*DAY for t in s.get("calls",[]))
+    lines=[f"Analiz Masası • {target} TSİ",f"X bağlantısı doğrulanan yayın: {len(daily)}",
+           f"Türler: {dict(Counter(e.get('kind') for e in daily))}",f"Bekleyen Buffer gönderisi: {int(bool(s.get('pending')))}",
+           f"Buffer: {calls}/850 + 150 yedek • Cloudinary: {sum(now-t<30*DAY for t in s.get('uploads',[]))}/40",
+           f"Gemini: {sum(now-t<DAY for t in s.get('gemini',[]))}/24 günlük yerel sınır",
+           f"Kaynak hataları: {', '.join(k for k,v in s.get('sources',{}).items() if v['status']!='ok') or 'kayıt yok'}",
+           f"Gerçek metrikli yayın: {sum(bool(e.get('metrics')) for e in daily)}/{len(daily)}"]
+    if target.weekday()==6:
+        week=period(7)
+        lines.extend([f"Haftalık • Yayın: {len(week)} | önceki hafta: {len(period(7,7))} | 30 gün: {len(period(30))}",
+                      "Yorum/gösterim verisine göre içerik hedefleri: "+str(optimize(rows,now))])
+        for field in ("category","series","interval","image","tags","cta"):
+            groups=defaultdict(list)
+            for event in week:
+                for key in (event.get(field,[]) if field=="tags" else [event.get(field)]):
+                    if key is not None:
+                        groups[str(key)].append(event)
+            for key,group in sorted(groups.items(),key=lambda pair:-len(pair[1]))[:4]:
+                metrics=[e["metrics"] for e in group if e.get("metrics")]
+                impressions=[m["impressions"] for m in metrics if "impressions" in m]
+                lines.append(f"{field} {key}: {len(group)} yayın, gösterim {sum(impressions) if impressions else 'veri yok'} ({len(impressions)} ölçüm)")
+    lines.append("Takipçi, profil ve gelen DM dönüşümü: doğrulanmış hesap verisi yok.")
+    if notify("\n".join(lines)):
+        s["last_report"]=str(target)
+        save(s)

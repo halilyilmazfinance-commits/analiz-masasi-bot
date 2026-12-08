@@ -1,18 +1,18 @@
 import os,json,time,re,unicodedata,hashlib
 import requests
 from graphics import render
+from newsroom import DAY, reserve, cooldown, fresh
+from datetime import datetime
 
 def gql(s,save,q):
     now=time.time()
     s["calls"]=[x for x in s.get("calls",[]) if now-x<2592000]
-    limit=1000 if q.startswith("{posts") and s.get("pending") else 850
-    if len(s["calls"])>=limit: raise RuntimeError("Buffer budget exhausted")
-    if now<s.get("blocked_until",0): raise RuntimeError("Buffer rate limited")
-    s["calls"].append(now)
-    save(s)
+    limit=1000 if s.get("pending") and (q.startswith("{post") or s["pending"].get("critical")) else 850
+    if now<s.get("blocked_until",0) or not reserve(s,save,"calls",[(900,150),(DAY,600),(30*DAY,limit)]):
+        raise RuntimeError("Buffer budget or cooldown active")
     r=requests.post("https://api.buffer.com",headers={"Authorization":"Bearer "+os.environ["BUFFER_API_KEY"]},json={"query":q},timeout=30)
     if r.status_code==429:
-        s["blocked_until"]=now+86400
+        s["blocked_until"]=cooldown(r,86400)
         save(s)
     if r.status_code!=200: raise RuntimeError("Buffer HTTP "+str(r.status_code))
     data=r.json()
@@ -39,50 +39,95 @@ def channel(s,save):
 def publish(s,save,item,x):
     now=time.time()
     if s.get("pending"): return False
-    if len([t for t in s.get("calls",[]) if now-t<2592000])>=850: return False
+    critical=x["stars"]==3 and x["score"]>=90
+    limit=950 if critical else 850
+    if now<s.get("blocked_until",0) or len([t for t in s.get("calls",[]) if now-t<30*DAY])+3>limit: return False
     c=channel(s,save)
     text=str(x["text"]).strip()+" "+item["url"]
     assets=""
     try:
-        path=render(str(x["headline"]),item["source"],int(x["score"]),category=x.get("category","macro"))
+        if os.getenv("CLOUDINARY_FREE_TIER")!="true" or x["score"]<85:
+            raise ValueError("Text edition")
+        path=render(str(x["headline"]),item["source"],int(x["score"]),category=x.get("category","macro"), series=x.get("series",""), stamp=item["stamp"], stars=x["stars"])
         cloud=os.environ["CLOUDINARY_CLOUD_NAME"]
         key=os.environ["CLOUDINARY_API_KEY"]
         secret=os.environ["CLOUDINARY_API_SECRET"]
         ts=str(int(now))
         pid="analiz-masasi/"+item["id"]
         sig=hashlib.sha1(("public_id="+pid+"&timestamp="+ts+secret).encode()).hexdigest()
+        if not reserve(s,save,"uploads",[(30*DAY,40)]):
+            raise ValueError("Media budget")
         with open(path,"rb") as f:
             r=requests.post("https://api.cloudinary.com/v1_1/"+cloud+"/image/upload",data={"public_id":pid,"timestamp":ts,"api_key":key,"signature":sig},files={"file":f},timeout=35)
+        if r.status_code==429:
+            s["uploads_after"]=cooldown(r)
+            save(s)
         if r.ok:
             url=r.json().get("secure_url","")
             if url.startswith("https://"): assets=",assets:[{image:{url:"+json.dumps(url)+"}}]"
     except Exception: print("Media unavailable; text fallback")
     # Persist intent BEFORE mutation. Never automatically retry an uncertain submission.
-    s["pending"]={"event":item["id"],"started":now}
+    if not fresh(item["stamp"],time.time()): return False
+    record=dict(title=item["title"],url=item["url"],source=item["source"],time=now,
+                kind=x["kind"],cta=x["cta"],series=x.get("series",""),category=x.get("category","macro"),
+                tags=re.findall(r"#\w+",text),score=x["score"],interval=x["interval"],image=bool(assets),
+                evidence=[ref["id"] for ref in x["evidence"]])
+    s["pending"]={"event":item["id"],"started":now,"text":text,"record":record,"critical":critical}
     save(s)
-    query="mutation{createPost(input:{text:"+json.dumps(text,ensure_ascii=False)+",channelId:"+json.dumps(c["id"])+",schedulingType:automatic,mode:shareNow"+assets+"}){... on PostActionSuccess{post{id status}} ... on MutationError{message}}}"
+    query="mutation{createPost(input:{text:"+json.dumps(text,ensure_ascii=False)+",channelId:"+json.dumps(c["id"])+",schedulingType:automatic,mode:shareNow"+assets+"}){... on PostActionSuccess{post{id status sentAt externalLink}} ... on MutationError{message}}}"
     result=gql(s,save,query)["createPost"]
-    if not result.get("post"): raise RuntimeError("Buffer refused publication; locked")
+    if not result.get("post"):
+        s["pending"]=None
+        save(s)
+        raise RuntimeError("Buffer rejected post")
     s["pending"]["post_id"]=result["post"]["id"]
     s["seen"][item["id"]]=now
     s["last_submit"]=now
     s.setdefault("submissions",[]).append(now)
-    if str(result["post"].get("status","")).lower()=="sent":
-        s["pending"]=None
-        s["last_sent"]=now
+    confirm(s,result["post"],save)
     save(s)
     return True
 
+
+def confirm(s,post,save):
+    if str(post.get("status")).lower()!="sent":
+        return False
+    link=post.get("externalLink") or ""
+    if not re.fullmatch(r"https://(?:www\.)?(?:x|twitter)\.com/(?:i/(?:web/)?|[\w]+/)status/\d+(?:\?.*)?",link):
+        return False
+    stamp=datetime.fromisoformat(post["sentAt"].replace("Z","+00:00")).timestamp()
+    pending=s["pending"]
+    record=pending.get("record",{})
+    if record:
+        s.setdefault("events",[]).append(dict(record,time=stamp,post_id=post["id"],link=link))
+    s.setdefault("seen",{})[pending["event"]]=stamp
+    if not pending.get("post_id"):
+        s.setdefault("submissions",[]).append(pending["started"])
+    s.update(last_sent=stamp,last_receipt=link,pending=None)
+    save(s)
+    print("X yayın bağlantısı:",link)
+    return True
+
+
 def reconcile(s,save):
     p=s.get("pending")
-    if not p: return True
-    if not p.get("post_id"): return False
-    c=channel(s,save)
-    q="{posts(first:20,input:{organizationId:"+json.dumps(c["org"])+",filter:{status:[sent],channelIds:["+json.dumps(c["id"])+"]}}){edges{node{id}}}}"
-    rows=gql(s,save,q)["posts"]["edges"]
-    if any(row["node"]["id"]==p["post_id"] for row in rows):
-        s["pending"]=None
-        s["last_sent"]=time.time()
-        save(s)
+    if not p:
         return True
-    return False
+    now=time.time()
+    if now<p.get("check_after",0) or now<s.get("blocked_until",0):
+        return False
+    p["check_after"]=now+(3600 if now-p["started"]>3600 else 900)
+    save(s)
+    c=channel(s,save)
+    fields="id status sentAt externalLink text"
+    if p.get("post_id"):
+        node=gql(s,save,"{post(input:{id:"+json.dumps(p["post_id"])+"}){"+fields+"}}")["post"]
+        if node and node.get("status")=="failed":
+            s["seen"][p["event"]]=now
+            s["pending"]=None
+            save(s)
+            raise RuntimeError("Buffer reported failed delivery")
+        return bool(node and confirm(s,node,save))
+    q="{posts(first:50,input:{organizationId:"+json.dumps(c["org"])+",filter:{channelIds:["+json.dumps(c["id"])+"]}}){edges{node{"+fields+"}}}}"
+    rows=[e["node"] for e in gql(s,save,q)["posts"]["edges"] if e["node"].get("text")==p.get("text")]
+    return len(rows)==1 and confirm(s,rows[0],save)

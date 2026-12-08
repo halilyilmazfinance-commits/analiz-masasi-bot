@@ -2,7 +2,9 @@ import re,unicodedata
 from urllib.parse import urlsplit,urlunsplit
 def canonical(url):
     p=urlsplit(url)
-    return urlunsplit((p.scheme,p.netloc.lower(),p.path.rstrip("/"),"",""))
+    from urllib.parse import parse_qsl,urlencode
+    query=sorted((k,v) for k,v in parse_qsl(p.query) if not k.lower().startswith("utm_") and k not in ("fbclid","gclid"))
+    return urlunsplit((p.scheme,p.netloc.lower(),p.path.rstrip("/"),urlencode(query),""))
 def words(t):
     return set(re.findall(r"\w+",unicodedata.normalize("NFKC",t).casefold()))
 def duplicate(title,url,events):
@@ -13,6 +15,7 @@ def duplicate(title,url,events):
         if len(a|b)>=5 and len(a&b)/len(a|b)>=0.8: return True
     return False
 def validate(item,x):
+    if not isinstance(x.get("text"),str) or not 4<=len(x["text"])<=230 or re.search(r"https?://|garantili kazanç",x["text"],re.I): return False
     if not isinstance(x.get("headline"),str) or not x["headline"].strip(): return False
     evidence=item["title"]+" "+item["summary"]
     # Reject numeric claims absent from the supplied primary source.
@@ -27,5 +30,5 @@ def hashtag_policy(text,category,ident):
     n=int(ident[:2],16)%100
     limit=8 if n<40 else 6 if n<65 else 4 if n<85 else 2 if n<95 else 0
     for tag in dict.fromkeys(pool[:limit]):
-        if len(text+" #"+tag)<=230: text+=" #"+tag
+        if sum(1 if ord(c)<0x1100 else 2 for c in text+" #"+tag)<=230: text+=" #"+tag
     return text
