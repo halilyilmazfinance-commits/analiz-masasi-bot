@@ -114,7 +114,7 @@ def report(s,save,notify,now):
     import os
     if path:=os.getenv("GITHUB_STEP_SUMMARY"):
         with open(path,"a",encoding="utf8") as output: output.write(body+"\n")
-    if now<s.get("report_retry",0): return
+    if now<s.get("report_retry",0) and not (s.get("admin_binding") and not s.get("last_report")): return
     s["report_retry"]=now+3600
     if notify(body):
         s["last_report"]=str(target)
