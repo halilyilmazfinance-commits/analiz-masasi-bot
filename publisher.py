@@ -80,7 +80,7 @@ def publish(s,save,item,x):
     if not fresh(item["stamp"],time.time()): return False
     record=dict(title=item["title"],url=item["url"],source=item["source"],time=now,
                 kind=x["kind"],cta=x["cta"],series=x.get("series",""),category=x.get("category","macro"),
-                tags=re.findall(r"#\w+",text),score=x["score"],interval=x["interval"],image=bool(assets),
+                stars=x["stars"],headline=x["headline"],tags=re.findall(r"#\w+",text),score=x["score"],interval=x["interval"],image=bool(assets),
                 evidence=[ref["id"] for ref in x["evidence"]])
     if item.get("prior"):
         record.update(prior=item["prior"],revision=item["revision"])
@@ -90,6 +90,9 @@ def publish(s,save,item,x):
     result=gql(s,save,query)["createPost"]
     if not result.get("post"):
         s["pending"]=None
+        save(s)
+        from operations import count
+        count(s,"buffer_ret",1,now)
         save(s)
         raise RuntimeError("Buffer rejected post")
     s["pending"]["post_id"]=result["post"]["id"]

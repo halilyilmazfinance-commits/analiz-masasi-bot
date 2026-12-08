@@ -76,3 +76,12 @@ def update_calendar(s,now):
         s["calendar_status"]="ok"
     except (requests.RequestException,ValueError):
         s["calendar_status"]="erişilemedi"
+
+
+def count(s,key,amount,now):
+    day=str(datetime.fromtimestamp(now,ZoneInfo("Europe/Istanbul")).date())
+    stats=s.setdefault("daily_counts",{})
+    row=stats.setdefault(day,{})
+    row[key]=row.get(key,0)+amount
+    if len(stats)>95:
+        del stats[min(stats)]

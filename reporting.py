@@ -70,6 +70,21 @@ def report(s,save,notify,now):
            f"Gemini: {sum(now-t<DAY for t in s.get('gemini',[]))}/24 günlük yerel sınır",
            f"Kaynak hataları: {', '.join(k for k,v in s.get('sources',{}).items() if v['status']!='ok') or 'kayıt yok'}",
            f"Gerçek metrikli yayın: {sum(bool(e.get('metrics')) for e in daily)}/{len(daily)}"]
+    stats=s.get("daily_counts",{}).get(str(target))
+    if stats:
+        lines.append("Tarama gözlemleri • "+", ".join(f"{k}: {v}" for k,v in stats.items()))
+    day_calls=sum(end-DAY<=t<end for t in s.get("calls",[]))
+    times=sorted(e["time"] for e in daily)
+    gap=(times[-1]-times[0])/(60*(len(times)-1)) if len(times)>1 else None
+    lines.extend([f"Yıldızlar: {dict(Counter(e.get('stars','eski kayıt') for e in daily))} • Görselli: {sum(bool(e.get('image')) for e in daily)}",
+                  f"Ortalama yayın aralığı: {round(gap,1) if gap is not None else 'yetersiz veri'} dk",
+                  f"Bugünkü Buffer çağrısı: {day_calls} • Normal kalan: {max(0,850-calls)} • Yedek kalan: {min(150,max(0,1000-calls))}",
+                  f"Günlük çağrı/yayın: {round(day_calls/len(daily),2) if daily else 'veri yok'} • Kota yenilenme tarihi: servisçe bildirilmedi",
+                  "Standart GitHub çalıştırıcısı • Servis planları ücretsiz"])
+    measured=[e for e in daily if e.get("metrics",{}).get("impressions",0)>0]
+    if measured:
+        top=max(measured,key=lambda e:e["metrics"]["impressions"])
+        lines.append("En yüksek ölçülen gösterim: "+top["link"])
     if target.weekday()==6:
         week=period(7)
         lines.extend([f"Haftalık • Yayın: {len(week)} | önceki hafta: {len(period(7,7))} | 30 gün: {len(period(30))}",

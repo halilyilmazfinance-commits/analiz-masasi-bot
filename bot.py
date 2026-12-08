@@ -22,20 +22,7 @@ def save(s):
             subprocess.run(["git","rebase","FETCH_HEAD"],check=True)
         else: raise RuntimeError("Could not persist publication state")
     elif diff.returncode!=0: raise RuntimeError("State persistence failed")
-def notify(msg):
-    token = os.getenv("TELEGRAM_BOT_TOKEN")
-    chat = os.getenv("TELEGRAM_CHAT_ID", "")
-    if not token or not chat.isdecimal():
-        print("Yönetici bildirimi: kişisel Telegram sohbeti yapılandırılmamış.")
-        return False
-    try:
-        r = requests.post("https://api.telegram.org/bot"+token+"/sendMessage",
-                          json={"chat_id":chat, "text":msg[:4000]}, timeout=15)
-        success=r.ok and r.json().get("ok") is True
-        if not success: print("Yönetici bildirimi: Telegram HTTP",r.status_code)
-        return success
-    except (requests.RequestException, ValueError):
-        return False
+from admin_messages import notify
 
 
 def scan(s):
@@ -47,22 +34,26 @@ def scan(s):
     from newsroom import cooldown
     def read(source):
         prev=s.get("sources",{}).get(source["name"],{})
-        if NOW<prev.get("after",0): return source["name"],[],prev["status"],prev["after"]
+        if NOW<prev.get("after",0): return source["name"],[],prev["status"],prev["after"],0,0
         try:
             r = requests.get(source["url"], timeout=(4,8), headers={"User-Agent":"AnalizMasasi/2 RSS"})
             r.raise_for_status()
             feed = feedparser.parse(r.content)
             if not feed.entries:
-                return source["name"], [], "boş veya geçersiz RSS",NOW+21600
+                return source["name"], [], "boş veya geçersiz RSS",NOW+21600,0,0
             rows = [parse_entry(e, source, NOW) for e in feed.entries[:60]]
-            return source["name"], [i for i in rows if i], "ok",0
+            return source["name"], [i for i in rows if i], "ok",0,len(rows),sum(1 for e in feed.entries[:60] if e.get("published_parsed") and NOW-calendar.timegm(e.published_parsed)>21600)
         except Exception as exc:
             resp=getattr(exc,"response",None)
-            return source["name"], [], type(exc).__name__,cooldown(resp) if resp is not None else NOW+3600
+            return source["name"], [], type(exc).__name__,(cooldown(resp) if resp is not None else NOW+3600),0,0
     pool = {i["id"]:i for i in s.get("queue",[]) if fresh(i["stamp"], NOW)}
+    from operations import count
+    before=set(pool)
     with ThreadPoolExecutor(max_workers=5) as executor:
-        for name,rows,status,after in executor.map(read, sources):
+        for name,rows,status,after,total,stale in executor.map(read, sources):
             s.setdefault("sources",{})[name] = {"status":status,"eligible":len(rows),"after":after}
+            count(s,"taranan",total,NOW)
+            count(s,"eski",stale,NOW)
             for row in rows:
                 pool[row["id"]] = row
     items=[]
@@ -70,6 +61,8 @@ def scan(s):
         changed=revision(i,s.get("events",[]))
         if i["id"] not in s["seen"] and (changed or not duplicate(i["title"],i["url"],s.get("events",[]))):
             items.append(i)
+        else: count(s,"tekrar",1,NOW)
+    count(s,"kuyruktan_çıkan",len(before-{i["id"] for i in items}),NOW)
     s["queue"] = sorted(items,key=lambda i:i["stamp"],reverse=True)[:100]
     return s["queue"]
 
@@ -122,6 +115,11 @@ def main():
     alerts(s,notify,save,NOW)
     update_calendar(s,NOW)
     collect_metrics(s, save, NOW)
+    if s.get("last_receipt") and s.get("notified_receipt")!=s["last_receipt"] and NOW>=s.get("receipt_retry",0):
+        s["receipt_retry"]=NOW+3600
+        if notify("Analiz Masası • Doğrulanmış X yayını\n"+s["last_receipt"]):
+            s["notified_receipt"]=s["last_receipt"]
+        save(s)
     report(s,save,notify,NOW)
     items=scan(s)
     save(s)
@@ -146,12 +144,16 @@ def main():
             break
     x=reviewed or editorial(s,batch,kind,cta)
     item=next((i for i in batch if i["id"]==x.get("id")),None)
+    from operations import count
     score=score_of(x)
     if not item or x.get("stars") not in (2,3) or score<80 or not (reviewed or evidence_ok(item,batch,x.get("evidence"))):
+        count(s,"editoryal_ret",1,NOW)
+        save(s)
         print("Yayın koşullarını karşılayan teyitli haber yok.")
         return
     if not fresh(item["stamp"],time.time()) or not validate(item,x):
         return
+    count(s,"teyitli",1,NOW)
     if x.get("kind") not in (kind,"haber") or x.get("cta") not in (cta,"yok"):
         return
     if re.search(r"\bDM\b|özel mesaj",x["text"],re.I) and x["cta"]!="dm":
