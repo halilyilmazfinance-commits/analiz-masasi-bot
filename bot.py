@@ -104,6 +104,10 @@ def main():
         reconcile(s,save)
     from operations import update_calendar, alerts, daily_budget
     alerts(s,notify,save,NOW)
+    from engagement import candidate, publish_candidate
+    engagement = candidate(s, NOW, daily_budget(s, NOW))
+    if engagement:
+        publish_candidate(s, save, engagement, NOW)
     update_calendar(s,NOW)
     collect_metrics(s, save, NOW)
     if s.get("last_receipt") and s.get("notified_receipt")!=s["last_receipt"] and NOW>=s.get("private_delivery_after",0):
