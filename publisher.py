@@ -50,6 +50,8 @@ def publish(s,save,item,x):
     critical=x["stars"]==3 and x["score"]>=90
     limit=950 if critical else 850
     if now<s.get("blocked_until",0) or len([t for t in s.get("calls",[]) if now-t<30*DAY])+3>limit: return False
+    from quality import within_x_limit
+    if not within_x_limit(x["text"],item["url"]): return False
     c=channel(s,save)
     text=str(x["text"]).strip()+" "+item["url"]
     assets=""
@@ -124,7 +126,7 @@ def reconcile(s,save):
     if not p:
         return True
     now=time.time()
-    # Job 147486750578's successor run 48069831480 failed inside the pre-request
+    # Run 48069831480 failed inside the pre-request
     # reservation push. Its exact dispatch never reached requests.post.
     proven_unsent=(p.get("event")=="5707fb4cf522b947f102380207802b88c3dbaa84290d8cbd9cb8519422e618e3" and p.get("started")==1796736292.249195)
     if not p.get("post_id") and (p.get("phase")=="prepared" or proven_unsent):
