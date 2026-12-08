@@ -26,11 +26,14 @@ def notify(msg):
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat = os.getenv("TELEGRAM_CHAT_ID", "")
     if not token or not chat.isdecimal():
+        print("Yönetici bildirimi: kişisel Telegram sohbeti yapılandırılmamış.")
         return False
     try:
         r = requests.post("https://api.telegram.org/bot"+token+"/sendMessage",
                           json={"chat_id":chat, "text":msg[:4000]}, timeout=15)
-        return r.ok and r.json().get("ok") is True
+        success=r.ok and r.json().get("ok") is True
+        if not success: print("Yönetici bildirimi: Telegram HTTP",r.status_code)
+        return success
     except (requests.RequestException, ValueError):
         return False
 

@@ -85,7 +85,23 @@ def report(s,save,notify,now):
                 impressions=[m["impressions"] for m in metrics if "impressions" in m]
                 lines.append(f"{field} {key}: {len(group)} yayın, gösterim {sum(impressions) if impressions else 'veri yok'} ({len(impressions)} ölçüm)")
     lines.append("Takipçi, profil ve gelen DM dönüşümü: doğrulanmış hesap verisi yok.")
-    if notify("\n".join(lines)):
+    metrics=[e["metrics"] for e in daily if e.get("metrics")]
+    for key in sorted(set().union(*(m.keys() for m in metrics))):
+        values=[m[key] for m in metrics if key in m]
+        if key in ("impressions","comments","reactions","likes","reposts","shares","clicks","views"):
+            lines.append(f"{key}: {sum(values)} ({len(values)} ölçüm)")
+    for event in s.get("calendar",[])[:3]:
+        lines.append("Takvim • "+datetime.fromtimestamp(event["stamp"],tz).strftime("%d.%m %H:%M")+" TSİ • "+event["name"])
+    body="\n".join(lines)
+    reports=s.setdefault("reports",{})
+    reports[str(target)]=body
+    s["reports"]={k:reports[k] for k in sorted(reports)[-90:]}
+    import os
+    if path:=os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(path,"a",encoding="utf8") as output: output.write(body+"\n")
+    if now<s.get("report_retry",0): return
+    s["report_retry"]=now+3600
+    if notify(body):
         s["last_report"]=str(target)
         save(s)
 
