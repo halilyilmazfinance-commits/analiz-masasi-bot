@@ -85,7 +85,6 @@ def publish(s,save,item,x):
     if not invitation and x["cta"] in ("dm","takip"): x["cta"]="yorum"
     c=channel(s,save)
     text=body+" "+item["url"]
-    # Persist intent BEFORE mutation. Never automatically retry an uncertain submission.
     if not fresh(item["stamp"],time.time()): return False
     record=dict(title=item["title"],url=item["url"],source=item["source"],time=now,
                 kind=x["kind"],cta=x["cta"],series=x.get("series",""),category=x.get("category","macro"),
@@ -93,7 +92,12 @@ def publish(s,save,item,x):
                 evidence=[ref["id"] for ref in x["evidence"]])
     if item.get("prior"):
         record.update(prior=item["prior"],revision=item["revision"])
-    s["pending"]={"event":item["id"],"started":now,"text":text,"record":record,"critical":critical,"phase":"prepared"}
+    return submit(s,save,item["id"],text,assets,c,record,critical)
+
+def submit(s,save,event_id,text,assets,c,record,critical=False):
+    now=time.time()
+    # Persist intent BEFORE mutation. Never automatically retry an uncertain submission.
+    s["pending"]={"event":event_id,"started":now,"text":text,"record":record,"critical":critical,"phase":"prepared"}
     save(s)
     query="mutation{createPost(input:{text:"+json.dumps(text,ensure_ascii=False)+",channelId:"+json.dumps(c["id"])+",schedulingType:automatic,mode:shareNow"+assets+"}){... on PostActionSuccess{post{id status sentAt externalLink}} ... on MutationError{message}}}"
     result=gql(s,save,query)["createPost"]
@@ -105,7 +109,7 @@ def publish(s,save,item,x):
         save(s)
         raise RuntimeError("Buffer rejected post")
     s["pending"]["post_id"]=result["post"]["id"]
-    s["seen"][item["id"]]=now
+    s["seen"][event_id]=now
     s["last_submit"]=now
     s.setdefault("submissions",[]).append(now)
     confirm(s,result["post"],save)
