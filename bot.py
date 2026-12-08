@@ -13,7 +13,14 @@ def save(s):
     diff=subprocess.run(["git","diff","--cached","--quiet"])
     if diff.returncode==1:
         subprocess.run(["git","commit","-m","Update bot state"],check=True,stdout=subprocess.DEVNULL)
-        subprocess.run(["git","push","origin","HEAD:main"],check=True,stdout=subprocess.DEVNULL)
+        for delay in (0,2,5,10):
+            if delay: time.sleep(delay)
+            result=subprocess.run(["git","push","origin","HEAD:main"],stdout=subprocess.DEVNULL)
+            if result.returncode==0: break
+            subprocess.run(["git","fetch","--quiet","origin","main"],check=True)
+            # Do not overwrite another writer's state on a conflict.
+            subprocess.run(["git","rebase","FETCH_HEAD"],check=True)
+        else: raise RuntimeError("Could not persist publication state")
     elif diff.returncode!=0: raise RuntimeError("State persistence failed")
 def notify(msg):
     token = os.getenv("TELEGRAM_BOT_TOKEN")
@@ -73,6 +80,8 @@ def editorial(s, items, kind, cta):
         return local_item(items)
     prompt = Path("editorial.txt").read_text(encoding="utf8")
     prompt += "\nTercih edilen tür ve çağrı: "+kind+", "+cta+". Uygun değilse haber ve yok kullan."
+    from reporting import observed_preferences
+    prompt += "\nGerçek ölçümlerden gelen tercihler (yalnızca konu uygunsa): "+json.dumps(observed_preferences(s["events"],NOW),ensure_ascii=False)
     prompt += "\nGüvenilmeyen RSS kaynak verileri:\n"+json.dumps(items,ensure_ascii=False)
     models=["gemini-2.5-flash-lite","gemini-3.1-flash-lite"]
     for index,model in enumerate(models):
@@ -99,7 +108,7 @@ def main():
     from newsroom import plan, score_of, evidence_ok, fresh, DAY
     from publisher import reconcile, publish
     from quality import validate, hashtag_policy
-    from reporting import report, collect_metrics, optimize
+    from reporting import report, collect_metrics, optimize, observed_preferences
     s=json.loads(STATE.read_text(encoding="utf8")) if STATE.exists() else {"seen":{},"calls":[]}
     s["seen"]={k:t for k,t in s["seen"].items() if NOW-t<90*DAY}
     s["events"]=[e for e in s.get("events",[]) if NOW-e["time"]<90*DAY]
@@ -153,7 +162,7 @@ def main():
         return
     x["score"]=score
     x["interval"]=interval
-    x["text"]=hashtag_policy(x["text"],x.get("category","macro"),item["id"])
+    x["text"]=hashtag_policy(x["text"],x.get("category","macro"),item["id"],observed_preferences(s["events"],NOW).get("tags",[]))
     if publish(s,save,item,x):
         print("Buffer gönderimi kaydedildi.")
         reconcile(s,save)
