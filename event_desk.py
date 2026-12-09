@@ -140,18 +140,19 @@ def release_id(key, stamp):
 def card_facts(item, draft):
     fields=list(draft.get("facts") or [])
     data=item["title"]+" "+item["summary"]
-    if not fields:
+    if len(fields)<3:
         # Only figures explicitly labelled in source text enter the comparison.
         for label, pattern in (
             ("Gerçekleşen",r"\bgerçekleşen\s*[:=]\s*(%?\s*[\d.,]+\s*(?:%|baz puan|bin kişi))"),
             ("Önceki",r"\bönceki(?: değer| faiz)?\s*[:=]\s*(%[\d.,]+|[\d.,]+\s*%)"),
             ("Beklenti",r"\bbeklenti\s*[:=]\s*(%[\d.,]+|[\d.,]+\s*%)")):
             m=re.search(pattern,data,re.I)
-            if m and (item["primary"] or sum(m[0] in ref.get("quote","") for ref in draft.get("evidence",[]))>=2): fields.append((label,m[1]))
+            if m and label not in {name for name,_ in fields} and (item["primary"] or sum(m[0] in ref.get("quote","") for ref in draft.get("evidence",[]))>=2): fields.append((label,m[1]))
     if not fields and draft.get("category")=="equities":
         q=draft["products"][0]["quote"]
         m=re.search(r"\b\d+(?:[.,]\d+)?\s+(?:milyon|milyar)\s+(?:dolar|avro|lira|TL)\b",q,re.I)
         if m and (item["primary"] or sum(m[0] in ref.get("quote","") for ref in draft.get("evidence",[]))>=2): fields.append(("Haberdeki tutar",m[0]))
+        if not fields and draft.get("story_key","") and draft["story_key"].startswith("loan:"): fields.append(("Finansman işlemi","Sendikasyon kredisi"))
     return fields[:3]
 
 
@@ -209,3 +210,49 @@ def followups(items, events):
                 x.update(followup=True,evidence=refs)
                 yield x
                 break
+
+
+# Secondary-source fallback requires the same instrument, reference month,
+# reporting basis, unit, movement and figure in independently written reports.
+US_MONTH=r"(ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)"
+US_CPI=re.compile(r"ABD(?:[’']de|\s+).*?(?:TÜFE|tüketici fiyatları(?: endeksi)?|enflasyon)\s*,?\s*"
+                  +US_MONTH+r"(?:ta|te|da|de| ayında)?\s+aylık(?: bazda)?\s+yüzde\s+(\d+(?:[.,]\d+)?)\s+(arttı|yükseldi|azaldı|düştü)\b",re.I)
+US_JOBS=re.compile(r"ABD(?:[’']de|\s+).*?tarım dışı istihdam\s*,?\s*"
+                   +US_MONTH+r"(?:ta|te|da|de| ayında)?\s+(\d+(?:[.,]\d+)?)\s+(bin(?: kişi)?|kişi)\s+(arttı|yükseldi|azaldı|düştü)\b",re.I)
+def secondary_releases(items,reasons):
+    groups=defaultdict(list)
+    for row in items:
+        for sentence in re.split(r"(?<=[.!?])\s+",row["title"]+". "+row["summary"]):
+            if re.search(r"beklen|tahmin|öngör|çekirdek|iddia|tahmini|[?]",sentence,re.I):
+                continue
+            for pattern,key in ((US_CPI,"cpi"),(US_JOBS,"payroll")):
+                match=pattern.search(sentence)
+                if not match or len(match[0])>360: continue
+                month,value=match[1].capitalize(),match[2]
+                up=match.groups()[-1].lower() in ("arttı","yükseldi")
+                unit="%" if key=="cpi" else match[3].lower().split()[0]
+                groups[key,month,value,unit,up].append((row,match[0]))
+                break
+    signatures=defaultdict(set)
+    for key,month,value,unit,up in groups:
+        signatures[key,month].add((value.replace(",","."),unit,up))
+    for (key,month,value,unit,up),pairs in groups.items():
+        if len(signatures[key,month])>1:
+            reasons.add("Kaynak rakamları uyuşmuyor")
+            continue
+        refs=[dict(id=r["id"],quote=q) for r,q in pairs]
+        for row,quote in pairs:
+            if not evidence_ok(row,items,refs): continue
+            action="arttı" if up else "azaldı"
+            if key=="cpi":
+                title=f"ABD TÜFE {month} ayında aylık yüzde {value} {action}."
+                fact=("Aylık TÜFE",value+"%")
+            else:
+                title=f"ABD tarım dışı istihdamı {month} ayında {value} {unit} {action}."
+                fact=("İstihdam değişimi",value+" "+unit)
+            x=make(row,title,"ABD tahvilleri","Tahvil getirilerinin tepkisi beklenti farkına bağlı.",quote,key,"macro",3,[fact])
+            x["evidence"]=refs
+            yield x
+            break
+        else:
+            reasons.add("İkinci bağımsız kaynak bekleniyor")

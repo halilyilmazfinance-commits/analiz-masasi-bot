@@ -42,3 +42,14 @@ class DeskTests(unittest.TestCase):
         x=next(followups([r],[dict(story_key="fed:date",time=98)]))
         self.assertTrue(x["followup"])
         self.assertTrue(any(build(r,x)))
+
+    def test_two_independent_releases_with_matching_month_and_value(self):
+        from event_desk import secondary_releases
+        a=item("a","ABD'de TÜFE kasım ayında aylık yüzde 0,5 arttı")
+        b=item("b","ABD enflasyon verisini yayımladı","media",False,"ABD'de tüketici fiyatları kasım ayında aylık bazda yüzde 0,5 yükseldi.")
+        reasons=set()
+        self.assertFalse(list(secondary_releases([a],reasons)))
+        draft=next(secondary_releases([a,b],set()))
+        self.assertTrue(any(build(a,draft)))
+        self.assertFalse(list(secondary_releases([a,dict(b,summary=b["summary"].replace("0,5","0,4"))],reasons)))
+        self.assertIn("Kaynak rakamları uyuşmuyor",reasons)
