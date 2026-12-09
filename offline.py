@@ -13,7 +13,7 @@ MONTHS = dict(zip("january february march april may june july august september o
                   "Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split()))
 
 
-def local_item(items):
+def official_draft(items):
     for i in items:
         if i["source"] == "BLS" and i["primary"]:
             match = re.match(
@@ -45,4 +45,79 @@ def local_item(items):
                                 products=[dict(asset={"Federal Reserve":"ABD tahvilleri","ECB":"EURUSD","Bank of England":"GBPUSD"}.get(i["source"],""),
                                     direction="belirsiz",reason="Faiz etkisi, kararın önceden ne ölçüde fiyatlandığına bağlı.",quote=sentence.strip())],
                                 evidence=[{"id":i["id"],"quote":sentence}])
+    return {}
+
+# Complete statements only. Matching groups describe the same reported decision
+# across outlets without treating previews or conditional headlines as releases.
+RATE = re.compile(
+    r"^(TCMB|Fed|ECB|Avrupa Merkez Bankası|İngiltere Merkez Bankası)[,:]?\s+"
+    r"(?:politika faizini|faiz oranını|faizi)\s+"
+    r"(?:(\d+(?:[.,]\d+)?)\s+baz puan\s+)?"
+    r"(sabit tuttu|indirdi|artırdı|yükseltti|düşürdü)[.!]?$", re.I)
+MARKETS = {
+    "tcmb": ("USDTRY", "Kur tepkisi önceki faiz beklentisine bağlı.", "USDTRY için hangi vadeyi izliyorsunuz?"),
+    "fed": ("ABD tahvilleri", "Tahvil getirileri beklenti farkına bağlı.", "ABD tahvilleri için hangi vadeyi izliyorsunuz?"),
+    "ecb": ("EURUSD", "Euro tepkisi önceki faiz beklentisine bağlı.", "EURUSD için hangi göstergeyi izliyorsunuz?"),
+    "i̇ngiltere merkez bankası": ("GBPUSD", "Sterlin tepkisi önceki faiz beklentisine bağlı.", "GBPUSD için hangi göstergeyi izliyorsunuz?"),
+}
+
+
+STOCKS = re.compile(
+    r"^ABD(?:'de|’de| ham)?\s*(?:ticari )?(ham petrol|doğal gaz) stokları\s+"
+    r"(\d+(?:[.,]\d+)?)\s+(?:(milyon|milyar|bin)\s+)?(varil|fit küp|metreküp)\s+"
+    r"(arttı|azaldı|düştü|yükseldi)[.!]?$", re.I)
+
+
+def local_item(items):
+    from newsroom import evidence_ok, score_of
+    from post_format import build, FormatError
+    from quality import validate
+    groups = {}
+    candidates = []
+    for item in items:
+        draft = official_draft([item])
+        if draft:
+            candidates.append((item, draft))
+        title = item["title"].strip()
+        stock = STOCKS.fullmatch(title)
+        if stock:
+            resource, value, scale, unit, movement = stock.groups()
+            oil = resource.casefold() == "ham petrol"
+            if oil == (unit.casefold() == "varil"):
+                asset = "WTI" if oil else "Doğal gaz"
+                movement = "arttı" if movement.casefold() in ("arttı","yükseldi") else "azaldı"
+                key = ("stocks",asset,value,scale,unit,movement)
+                groups.setdefault(key, []).append(dict(id=item["id"],quote=title))
+                candidates.append((item, dict(id=item["id"], headline=title, text=title,
+                    points=[25,21,16,11,8], stars=2, category="energy", kind="haber",
+                    cta="yok", series="Veriyi Yorumluyor",
+                    question=f"{asset} için hangi stok göstergesini izliyorsunuz?",
+                    products=[dict(asset=asset,direction="belirsiz",
+                        reason="Stok etkisi beklenti farkına bağlı.",quote=title)],evidence=groups[key])))
+        match = RATE.fullmatch(title)
+        if not match:
+            continue
+        bank, size, action = match.groups()
+        bank = bank.casefold()
+        bank = "ecb" if bank == "avrupa merkez bankası" else bank
+        asset, reason, question = MARKETS.get(bank, (None, None, None))
+        if not asset:
+            continue
+        action = {"yükseltti":"artırdı","düşürdü":"indirdi"}.get(action.casefold(),action.casefold())
+        key = (bank, size, action)
+        groups.setdefault(key, []).append(dict(id=item["id"],quote=title))
+        candidates.append((item, dict(id=item["id"], headline=title, text=title,
+            points=[28,23,17,12,8], stars=3, category="centralbank", kind="haber",
+            cta="yok", series="Veriyi Yorumluyor", question=question,
+            products=[dict(asset=asset,direction="belirsiz",reason=reason,quote=title)],
+            evidence=groups[key])))
+    print("Yerel editör:",len(items),"güncel aday,",len({i["source"] for i in items}),"aday sağlayan kaynak")
+    for item, draft in sorted(candidates, key=lambda pair:(score_of(pair[1]),pair[0].get("stamp",0)), reverse=True):
+        if not validate(item,draft) or not evidence_ok(item,items,draft["evidence"]):
+            continue
+        try:
+            build(item,draft)
+        except FormatError:
+            continue
+        return draft
     return {}
