@@ -51,8 +51,9 @@ def scan(s):
             items.append(i)
         else: count(s,"tekrar",1,NOW)
     count(s,"kuyruktan_çıkan",len(before-{i["id"] for i in items}),NOW)
-    s["queue"] = sorted(items,key=lambda i:i["stamp"],reverse=True)[:100]
-    return s["queue"]
+    items.sort(key=lambda i:i["stamp"],reverse=True)
+    s["queue"] = items[:100]
+    return items
 
 
 def editorial(s, items, kind, cta,repair=""):
@@ -60,6 +61,8 @@ def editorial(s, items, kind, cta,repair=""):
     from offline import local_item
     if os.getenv("GEMINI_FREE_TIER") != "true" or not os.getenv("GEMINI_API_KEY"):
         return local_item(items)
+    all_items = items
+    items = sorted(items, key=lambda i: (not i["primary"], -i.get("stamp",0)))[:32]
     prompt = Path("editorial.txt").read_text(encoding="utf8")
     if repair: prompt+="\nÖnceki taslak reddedildi. Bu hatayı gider: "+repair
     prompt += "\nTercih edilen tür ve çağrı: "+kind+", "+cta+". Uygun değilse haber ve yok kullan."
@@ -114,8 +117,7 @@ def editorial(s, items, kind, cta,repair=""):
         print("Gemini", model, status)
         s["editor_status"] = model + " " + status
         save(s)
-    print("Yerel haber editörü devrede.")
-    return local_item(items)
+    return local_item(all_items)
 
 
 
@@ -158,23 +160,21 @@ def main():
     if today>=15 or len(recent)>=360 or NOW-last<900:
         return
     kind,cta=plan(s["events"],NOW,optimize(s["events"],NOW))
-    batch=sorted(items,key=lambda i:(not i["primary"],-i["stamp"]))[:32]
     # A repo-reviewed bilingual story must still match the current source and time window.
     reviewed={}
     for record in json.loads(Path("reviewed.json").read_text(encoding="utf8")):
         match=next((i for i in items if i["url"]==record["url"] and i["title"]==record["exact_title"]),None)
         if match and fresh(datetime.fromisoformat(record["checked_at"]).timestamp(),NOW):
             reviewed=dict(record,id=match["id"],evidence=[{"id":match["id"],"quote":match["title"]},{"id":record["other_url"],"quote":""}])
-            if match not in batch: batch.append(match)
             break
-    x=reviewed or editorial(s,batch,kind,cta)
+    x=reviewed or editorial(s,items,kind,cta)
     from post_format import build,FormatError
     for attempt in range(2):
-        item=next((i for i in batch if i["id"]==x.get("id")),None)
+        item=next((i for i in items if i["id"]==x.get("id")),None)
         if not item: return
         try:
             if not validate(item,x): raise FormatError("Metin veya veri doğrulanamadı")
-            if not reviewed and not evidence_ok(item,batch,x.get("evidence")):
+            if not reviewed and not evidence_ok(item,items,x.get("evidence")):
                 raise FormatError("Bağımsız kaynak kanıtı eksik")
             if item.get("prior"):
                 x["headline"]="Düzeltme • "+x["headline"]
@@ -185,10 +185,10 @@ def main():
             if attempt or reviewed:
                 print("Zorunlu yayın alanları doğrulanamadı; gönderi engellendi.")
                 return
-            x=editorial(s,batch,kind,cta,repair=str(exc)[:180])
+            x=editorial(s,items,kind,cta,repair=str(exc)[:180])
     from operations import count
     score=score_of(x)
-    if not item or x.get("stars") not in (2,3) or score<80 or not (reviewed or evidence_ok(item,batch,x.get("evidence"))):
+    if not item or x.get("stars") not in (2,3) or score<80 or not (reviewed or evidence_ok(item,items,x.get("evidence"))):
         count(s,"editoryal_ret",1,NOW)
         save(s)
         print("Yayın koşullarını karşılayan teyitli haber yok.")
