@@ -24,6 +24,12 @@ class CloseEditorTests(unittest.TestCase):
         self.assertIn(select_close(pool+[a,b])["id"], ("a","b"))
         self.assertFalse(select_close([row("c","Nasdaq Composite could close up 2%", True)]))
 
+    def test_measured_release_and_forecast(self):
+        report = row("gold","Altın üretimi yüzde 4 arttı",True)
+        self.assertEqual(select_close([report])["products"][0]["asset"],"XAUUSD")
+        self.assertFalse(select_close([dict(report,primary=False)]))
+        self.assertFalse(select_close([dict(report,title="Altın üretimi tahmini yüzde 4 arttı")]))
+
     def run_news(self, pool, valid):
         state = dict(seen={}, events=[], sources={}, calls=[])
         with ExitStack() as stack:
