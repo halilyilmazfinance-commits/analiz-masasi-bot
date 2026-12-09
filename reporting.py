@@ -70,6 +70,10 @@ def report(s,save,notify,now):
            f"Gemini: {sum(now-t<DAY for t in s.get('gemini',[]))} istek denemesi (son 24 saat) • Sağlayıcı kalan kotası bilinmiyor • Son durum: {s.get('editor_status','kayıt yok')}",
            f"Kaynak hataları: {', '.join(k for k,v in s.get('sources',{}).items() if v['status']!='ok') or 'kayıt yok'}",
            f"Gerçek metrikli yayın: {sum(bool(e.get('metrics')) for e in daily)}/{len(daily)}"]
+    news=[e for e in daily if e.get("kind") not in ("soru","eğitim","topluluk")]
+    delays=[max(0,e["time"]-e["confirmed_at"])/60 for e in news if e.get("confirmed_at")]
+    lines.append(f"Haber / diğer yayınlar: {len(news)} / {len(daily)-len(news)}")
+    if delays: lines.append(f"Teyit kaynaklarının görülmesinden X yayınına: ortalama {sum(delays)/len(delays):.1f} dk ({len(delays)} haber)")
     stats=s.get("daily_counts",{}).get(str(target))
     if stats:
         lines.append("Tarama gözlemleri • "+", ".join(f"{k}: {v}" for k,v in stats.items()))

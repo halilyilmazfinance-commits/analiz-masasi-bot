@@ -74,7 +74,18 @@ def render_card(item,x,path="news.png"):
     label = THEMES.get(x.get("category"),THEMES["macro"])[0]
     d.line((58,119,101,119),fill=gold,width=4)
     d.text((118,106),label,font=font(24,"bold"),fill=gold,anchor="lt")
-    typeset(d,x["headline"],(57,158,928,401),64,34,"display","#FFFAF0",True)
+    from event_desk import card_facts
+    facts=card_facts(item,x)
+    if facts:
+        typeset(d,x["headline"],(57,146,928,317),54,28,"display","#FFFAF0",True)
+        width=865//len(facts)
+        for index,(name,value) in enumerate(facts):
+            left=58+index*width
+            d.line((left,329,left+width-20,329),fill=gold,width=2)
+            typeset(d,name,(left,339,left+width-16,370),20,15,"bold",gold)
+            typeset(d,value,(left,371,left+width-16,412),30,16,"bold",paper)
+    else:
+        typeset(d,x["headline"],(57,158,928,401),64,34,"display","#FFFAF0",True)
     d.text((59,420),"★"*x["stars"]+"☆"*(3-x["stars"]),font=font(26,"bold"),fill=gold,anchor="lt")
     typeset(d,"Kaynak  /  "+item["source"],(195,419,925,459),22,16,"regular","#E2E4E0")
     d.rectangle((0,467,1599,471),fill=gold)

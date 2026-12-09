@@ -1,0 +1,211 @@
+"""Track fresh source reports and extract comparable facts from actual releases."""
+import re
+from collections import defaultdict
+from datetime import datetime, timezone
+from newsroom import evidence_ok
+from offline import official_draft, MONTHS
+from quality import words
+
+TOPICS = (
+    ("fed", r"\bfed\b|federal reserve|fomc|target range"),
+    ("tcmb", r"\btcmb\b|para politikası kurulu"),
+    ("cpi", r"consumer price index|abd.{0,25}(?:tüfe|tüketici fiyat)"),
+    ("payroll", r"nonfarm payroll|tarım dışı istihdam"),
+)
+CPI = re.compile(r"(?:The )?Consumer Price Index for All Urban Consumers \(CPI-U\) (rose|increased|fell|decreased|declined) (\d+(?:\.\d+)?) percent (?:on a seasonally adjusted basis )?in ([A-Za-z]+)",re.I)
+TCMB = re.compile(r"(?:politika faizi olan )?bir hafta vadeli repo ihale (?:faiz oran[ıi](?:n[ıi]n?)?|oran[ıi](?:n[ıi]n?)?)\s+yüzde\s+([\d.,]+)(?:[’']?(?:ten|tan|den|dan)\s+yüzde\s+([\d.,]+)[’']?(?:e|a|ye|ya)\s+(indirilmesine|yükseltilmesine)|\s+(?:düzeyinde|seviyesinde)\s+sabit tutulmasına)",re.I)
+CANADA = re.compile(r"Kanada Merkez Bankası[’']ndan üst üste ikinci faiz (?:artışı|artırımı)[.!]?$",re.I)
+LOAN = re.compile(r"(?P<company>Garanti BBVA|Akbank|İş Bankası|Yapı Kredi|VakıfBank|Halkbank).{0,80}sendikasyon kredisi (?:sağladı|aldı)[.!]?$",re.I)
+
+
+def topic(item):
+    title = item["title"]
+    for key, pattern in TOPICS:
+        if re.search(pattern,title,re.I):
+            return key
+    return ""
+
+
+def persist_queue(state, items, now):
+    first = {r["id"]:r.get("first_seen",now) for r in state.get("queue",[])}
+    for item in items:
+        item["first_seen"] = first.get(item["id"],now)
+    state["queue"] = items
+
+
+def make(item, headline, asset, reason, quote, key, category, stars, facts=()):
+    return dict(id=item["id"], headline=headline, text=headline, kind="haber", cta="yok",
+                series="Veriyi Yorumluyor", category=category, stars=stars,
+                points=[29,23,19,12,9] if stars==3 else [25,22,17,12,8],
+                products=[dict(asset=asset,direction="belirsiz",reason=reason,quote=quote)],
+                question=f"{asset} için hangi göstergeyi izliyorsunuz?",
+                evidence=[dict(id=item["id"],quote=quote)], story_key=key, facts=list(facts))
+
+
+def official(item):
+    if not item["primary"]:
+        return
+    source = item["source"]
+    data = item["title"]+" "+item["summary"]
+    if source=="BLS":
+        m=CPI.search(data)
+        if m and m[3].lower() in MONTHS:
+            month=MONTHS[m[3].lower()]
+            action="arttı" if m[1].lower() in ("rose","increased") else "azaldı"
+            return make(item,f"ABD TÜFE {month} ayında yüzde {m[2]} {action}.","ABD tahvilleri",
+                        "Tahvil getirilerinin tepkisi enflasyon beklentisine bağlı.",m[0],"cpi","macro",3,[("Aylık değişim",m[2]+"%")])
+    if source=="TCMB":
+        m=TCMB.search(data)
+        if m:
+            rate=m[2] or m[1]
+            action="korudu" if not m[2] else ("indirdi" if m[3].lower().startswith("ind") else "yükseltti")
+            title=f"TCMB politika faizini yüzde {rate} seviyesinde tuttu." if not m[2] else f"TCMB politika faizini yüzde {m[1]} seviyesinden yüzde {rate} seviyesine {action}."
+            return make(item,title,"USDTRY","Kur tepkisi kararın ne kadar fiyatlandığına bağlı.",m[0],"tcmb","centralbank",3,[("Önceki","%"+m[1]),("Karar","%"+rate)])
+    if source in ("Federal Reserve","BLS"):
+        x=official_draft([item])
+        if x:
+            key="fed" if source=="Federal Reserve" else "payroll"
+            q=x["evidence"][0]["quote"]
+            x.update(story_key=key,facts=[])
+            if key=="payroll":
+                m=re.search(r"\bby ([\d,]+) in ",q,re.I)
+                if m:
+                    x["facts"]=[("İstihdam değişimi",m[1])]
+                    x["headline"]=x["text"]=x["headline"].replace(" ayında "," ayında "+m[1]+" kişi ")
+            elif (m:=re.search(r"\b(?:at|to)\s+(\d+(?:[- ]\d/\d|\.\d+)?)\s+to\s+(\d+(?:[- ]\d/\d|\.\d+)?)\s+percent",q,re.I)):
+                x["facts"]=[("Hedef faiz aralığı",m[1]+" – "+m[2]+"%")]
+            return x
+
+
+def releases(items, reasons):
+    groups=defaultdict(list)
+    for row in items:
+        x=official(row)
+        if x:
+            yield x
+        title=row["title"].strip()
+        if CANADA.fullmatch(title):
+            key="boc:second-rise"
+            x=make(row,"Kanada Merkez Bankası üst üste ikinci kez faiz artırdı.","Kanada doları",
+                   "Kanada dolarının tepkisi faiz beklentilerine bağlı.",title,key,"centralbank",3)
+        elif (m:=LOAN.fullmatch(title)) and not re.search(r"iddia|beklen|tahmin|[?]",title,re.I):
+            company=m["company"]
+            key="loan:"+company.casefold()
+            x=make(row,company+" sendikasyon kredisi sağladı.","Banka hisseleri",
+                   "Kâr etkisi kredinin finansman maliyetine bağlı.",title,key,"equities",2)
+        else:
+            continue
+        groups[key].append((row,x))
+    for rows in groups.values():
+        for row,x in rows:
+            refs=[y["evidence"][0] for _,y in rows]
+            if evidence_ok(row,items,refs):
+                x["evidence"]=refs
+                yield x
+                break
+        else:
+            reasons.add("İkinci bağımsız kaynak bekleniyor")
+
+
+def grouped_shortlist(items, limit=32):
+    from market_selection import shortlist
+    ranked=shortlist(items,len(items))
+    tokens={r["id"]:{w for w in words(r["title"]) if len(w)>=4} for r in ranked}
+    chosen={}
+    for row in ranked:
+        if row["id"] in chosen:
+            continue
+        chosen[row["id"]]=row
+        if len(chosen)>=limit: break
+        a=tokens[row["id"]]
+        peers=[]
+        for other in ranked:
+            if other["id"] in chosen or other.get("owner")==row.get("owner"):
+                continue
+            b=tokens[other["id"]]
+            shared=len(a & b)
+            if shared>=3 and shared/min(len(a),len(b))>=.45:
+                peers.append((shared/len(a|b),other))
+        if peers:
+            peer=max(peers,key=lambda pair:pair[0])[1]
+            chosen[peer["id"]]=peer
+        if len(chosen)>=limit: break
+    return list(chosen.values())
+
+
+def release_id(key, stamp):
+    return key+":"+datetime.fromtimestamp(stamp,timezone.utc).strftime("%Y-%m-%d")
+
+
+def card_facts(item, draft):
+    fields=list(draft.get("facts") or [])
+    data=item["title"]+" "+item["summary"]
+    if not fields:
+        # Only figures explicitly labelled in source text enter the comparison.
+        for label, pattern in (
+            ("Gerçekleşen",r"\bgerçekleşen\s*[:=]\s*(%?\s*[\d.,]+\s*(?:%|baz puan|bin kişi))"),
+            ("Önceki",r"\bönceki(?: değer| faiz)?\s*[:=]\s*(%[\d.,]+|[\d.,]+\s*%)"),
+            ("Beklenti",r"\bbeklenti\s*[:=]\s*(%[\d.,]+|[\d.,]+\s*%)")):
+            m=re.search(pattern,data,re.I)
+            if m and (item["primary"] or sum(m[0] in ref.get("quote","") for ref in draft.get("evidence",[]))>=2): fields.append((label,m[1]))
+    if not fields and draft.get("category")=="equities":
+        q=draft["products"][0]["quote"]
+        m=re.search(r"\b\d+(?:[.,]\d+)?\s+(?:milyon|milyar)\s+(?:dolar|avro|lira|TL)\b",q,re.I)
+        if m and (item["primary"] or sum(m[0] in ref.get("quote","") for ref in draft.get("evidence",[]))>=2): fields.append(("Haberdeki tutar",m[0]))
+    return fields[:3]
+
+
+def enrich_release(row):
+    """Read the current official release when the feed only provides its headline."""
+    from urllib.parse import urlsplit
+    import requests
+    import html
+    config={
+        "Federal Reserve":("federalreserve.gov",r"/newsevents/pressreleases/monetary\d{8}a\.htm$",r"the Committee decided to"),
+        "BLS":("bls.gov",r"/news\.release/(?:archives/)?(?:cpi|empsit)(?:_\d+)?\.(?:nr0\.htm|htm)$",r"(?:The Consumer Price Index for All Urban Consumers|(?:Total )?nonfarm payroll employment (?:rose|increased|decreased|declined|fell))"),
+        "TCMB":("tcmb.gov.tr",r"/",r"(?:politika faizi olan )?bir hafta vadeli repo ihale"),
+    }
+    if row.get("source") not in config or not row["primary"]: return
+    host,path,start=config[row["source"]]
+    parsed=urlsplit(row["url"])
+    if parsed.scheme!="https" or parsed.hostname not in (host,"www."+host) or not re.search(path,parsed.path,re.I): return
+    if row["source"]=="TCMB" and not re.search("faiz|para politikası",row["title"],re.I): return
+    if re.search(start,row["summary"],re.I): return
+    try:
+        response=requests.get(row["url"],timeout=7,allow_redirects=False)
+        if response.status_code!=200: return
+        plain=" ".join(html.unescape(re.sub(r"<[^>]+>"," ",response.text)).split())
+        match=re.search(start,plain,re.I)
+        if match: row["summary"]=plain[match.start():match.start()+1200]
+    except requests.RequestException:
+        pass
+
+REACTION=re.compile(r"(?P<event>Fed faiz kararı|TCMB faiz kararı|ABD TÜFE verisi|ABD tarım dışı istihdam verisi)"
+                    r"(?:nın|nin)? (?:sonrası|sonrasında|ardından)\s+(?P<asset>ons altın|dolar/TL|ABD tahvilleri|EURUSD)"
+                    r"\s+yüzde\s+(?P<value>\d+(?:[.,]\d+)?)\s+(?P<move>yükseldi|geriledi|düştü|arttı)[.!]?$",re.I)
+
+
+def followups(items, events):
+    keys={"fed faiz kararı":"fed","tcmb faiz kararı":"tcmb","abd tüfe verisi":"cpi","abd tarım dışı istihdam verisi":"payroll"}
+    assets={"ons altın":("XAUUSD","Altının tepkisinin sürmesi reel faizlere bağlı."),
+            "dolar/tl":("USDTRY","Kur tepkisinin sürmesi faiz beklentisine bağlı."),
+            "abd tahvilleri":("ABD tahvilleri","Tahvil tepkisinin sürmesi getiri beklentisine bağlı."),
+            "eurusd":("EURUSD","Euro tepkisinin sürmesi faiz beklentisine bağlı.")}
+    groups=defaultdict(list)
+    for row in items:
+        m=REACTION.fullmatch(row["title"].strip())
+        if not m: continue
+        event=keys[m["event"].lower()]
+        initial=next((e for e in reversed(events) if e.get("story_key","").startswith(event+":")
+                      and not e.get("followup") and 0<=row["stamp"]-e["time"]<=21600),None)
+        if not initial: continue
+        groups[(initial["story_key"],m["asset"].lower(),m["value"],m["move"].lower())].append((row,m))
+    for (key,asset,value,move),rows in groups.items():
+        refs=[dict(id=r["id"],quote=m[0]) for r,m in rows]
+        for row,m in rows:
+            if evidence_ok(row,items,refs):
+                symbol,reason=assets[asset]
+                x=make(row,m[0],symbol,reason,m[0],key+":reaction:"+symbol,"impact",2,[("Gözlenen hareket",value+"%")])
+                x.update(followup=True,evidence=refs)
+                yield x
+                break
