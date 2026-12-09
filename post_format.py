@@ -11,7 +11,7 @@ RULES={
  "EURUSD":("euro area|eurozone|key ecb interest rates|ecb|avrupa merkez bankası|euro/dolar|eurusd|avro bölgesi","avro|euro|faiz|dolar|getiri|politika","EURUSD Euro Döviz Forex"),
  "GBPUSD":("bank of england|bank rate|sterlin|pound sterling|gbpusd","sterlin|faiz|getiri|dolar","GBPUSD Sterlin Döviz Forex"),
  "USDJPY":("bank of japan|boj|japon yeni|usd.?jpy","yen|faiz|japon|getiri","USDJPY JaponYeni Döviz Forex"),
- "USDTRY":("tcmb|türk lirası|lira kuru|dolar/tl|usdtry","lira|dolar|kur|faiz","USDTRY DolarTL TürkLirası Döviz"),
+ "USDTRY":("tcmb|türk lirası|lira kuru|dolar/tl|usdtry|asgari ücret tespit komisyonu","lira|dolar|kur|faiz","USDTRY DolarTL TürkLirası Döviz"),
  "EURTRY":("euro/tl|avro/tl|eurtry|türk lirası","lira|euro|avro|kur","EURTRY EuroTL TürkLirası Döviz"),
  "Gram altın":("gram altın|türkiye.*altın","ons|altın|kur","GramAltın Altın TürkLirası Emtia"),
  "WTI":("crude oil|petrol|oil invent|oil suppl|opec|wti","stok|petrol|arz|talep|üretim","WTI Petrol HamPetrol Enerji Emtia"),
