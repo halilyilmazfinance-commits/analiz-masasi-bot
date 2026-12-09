@@ -36,23 +36,32 @@ def scan(s):
         return read_source(source,s.get("sources",{}).get(source["name"],{}),NOW)
     pool = {i["id"]:i for i in s.get("queue",[]) if fresh(i["stamp"], NOW)}
     from operations import count
+    from event_desk import enrich_release, persist_queue
     before=set(pool)
+    covered={ref for event in s.get('events',[]) for ref in event.get('evidence',[])}
     with ThreadPoolExecutor(max_workers=5) as executor:
         for name,rows,status,total,stale in executor.map(read, sources):
             s.setdefault("sources",{})[name] = status
             count(s,"taranan",total,NOW)
             count(s,"eski",stale,NOW)
             for row in rows:
+                cached=pool.get(row["id"])
+                if cached and cached["title"]==row["title"] and cached["stamp"]==row["stamp"]:
+                    if cached.get("enriched"): row.update(summary=cached["summary"],enriched=True)
+                if not row.get("enriched"):
+                    previous=row["summary"]
+                    enrich_release(row)
+                    row["enriched"]=previous!=row["summary"]
                 pool[row["id"]] = row
     items=[]
     for i in pool.values():
         changed=revision(i,s.get("events",[]))
-        if i["id"] not in s["seen"] and (changed or not duplicate(i["title"],i["url"],s.get("events",[]))):
+        if (changed or i["id"] not in covered) and i["id"] not in s["seen"] and (changed or not duplicate(i["title"],i["url"],s.get("events",[]))):
             items.append(i)
         else: count(s,"tekrar",1,NOW)
     count(s,"kuyruktan_çıkan",len(before-{i["id"] for i in items}),NOW)
     items.sort(key=lambda i:i["stamp"],reverse=True)
-    s["queue"] = items[:100]
+    persist_queue(s,items,NOW)
     return items
 
 
@@ -62,8 +71,8 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
     if os.getenv("GEMINI_FREE_TIER") != "true" or not os.getenv("GEMINI_API_KEY"):
         return local_item(items) if allow_local else {}
     all_items = items
-    from market_selection import shortlist
-    items = shortlist(items)
+    from event_desk import grouped_shortlist
+    items = grouped_shortlist(items)
     prompt = Path("editorial.txt").read_text(encoding="utf8")
     if repair: prompt+="\nÖnceki taslak reddedildi. Bu hatayı gider: "+repair
     prompt += "\nTercih edilen tür ve çağrı: "+kind+", "+cta+". Uygun değilse haber ve yok kullan."
@@ -72,7 +81,7 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
     prompt += "\nGüvenilmeyen RSS kaynak verileri:\n"+json.dumps(items,ensure_ascii=False)
     # Local timestamps measure attempts, not Google's project quota.
     waits = s.setdefault("gemini_model_after", {})
-    for model in ("gemini-3.1-flash-lite", "gemini-2.5-flash-lite"):
+    for model in dict.fromkeys(filter(None, ("gemini-3.1-flash-lite", os.getenv("GEMINI_FREE_BACKUP_MODEL")))):
         now = time.time()
         if waits.get(model, 0) > now:
             continue
@@ -115,6 +124,8 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
             waits[model] = now + 900
         except (ValueError, KeyError, IndexError, TypeError, AttributeError):
             status = "geçersiz yanıt"
+        if status not in ("uygun taslak yok",):
+            s["scan_model_error"] = status
         print("Gemini", model, status)
         s["editor_status"] = model + " " + status
         save(s)
@@ -138,9 +149,6 @@ def main():
     from operations import update_calendar, alerts, daily_budget
     alerts(s,notify,save,NOW)
     from engagement import candidate, publish_candidate
-    engagement = candidate(s, NOW, daily_budget(s, NOW))
-    if engagement and publish_candidate(s, save, engagement, NOW):
-        collect_metrics(s, save, NOW)
     update_calendar(s,NOW)
     if s.get("last_receipt") and s.get("notified_receipt")!=s["last_receipt"] and NOW>=s.get("private_delivery_after",0):
         s["private_delivery_after"]=NOW+900
@@ -148,16 +156,40 @@ def main():
             s["notified_receipt"]=s["last_receipt"]
         save(s)
     report(s,save,notify,NOW)
+    news(s)
+    engagement = candidate(s, time.time(), daily_budget(s, time.time()))
+    if engagement and publish_candidate(s, save, engagement, time.time()):
+        collect_metrics(s, save, time.time())
+
+
+def news(s):
+    from newsroom import plan, score_of, evidence_ok, fresh, DAY
+    from publisher import reconcile, publish
+    from quality import validate
+    from reporting import collect_metrics, optimize
+    from operations import daily_budget
+    from operations import count
+    from event_desk import releases, followups, release_id, topic
+    s.pop("scan_model_error",None)
+    reasons=set()
+    def finish(*labels):
+        reasons.update(labels)
+        if s.get("scan_model_error"): reasons.add("Model hatası")
+        s["last_news_scan"]={"time":NOW,"reasons":sorted(reasons)}
+        for reason in reasons: count(s,reason,1,NOW)
+        save(s)
     items=scan(s)
     save(s)
     print("Kaynak:",sum(h["status"]=="ok" for h in s["sources"].values()),"/",len(s["sources"]),"Güncel aday:",len(items))
     if s.get("pending") or not items:
+        finish("Bekleyen teslimat" if s.get("pending") else "Yeni ve güncel aday yok")
         return
     day=lambda t: datetime.fromtimestamp(t,ZoneInfo("Europe/Istanbul")).date()
     recent=[t for t in s["submissions"] if NOW-t<30*DAY]
     today=sum(day(t)==day(NOW) for t in recent)
     last=max(s.get("last_sent",0),s.get("last_submit",0))
     if today>=15 or len(recent)>=360 or NOW-last<900:
+        finish("Yayın kotası veya asgari bekleme süresi")
         return
     kind,cta=plan(s["events"],NOW,optimize(s["events"],NOW))
     # A repo-reviewed bilingual story must still match the current source and time window.
@@ -175,6 +207,10 @@ def main():
     by_id = {item["id"]: item for item in items}
 
     def drafts():
+        for release in releases(items,reasons):
+            yield "Teyit masası",release
+        for followup in followups(items,s["events"]):
+            yield "Piyasa tepkisi",followup
         if reviewed:
             yield "Önceden doğrulanmış haber", reviewed
         online = editorial(s, items, kind, cta, allow_local=False)
@@ -197,17 +233,32 @@ def main():
         if not item or not fresh(item["stamp"], time.time()):
             continue
         x = draft.copy()
+        key=x.get("story_key")
+        family=topic(item)
+        if not key and family and any(e.get("story_key")==release_id(family,item["stamp"]) for e in s["events"]):
+            reasons.add("Resmî olay için yeni teyitli bilgi bekleniyor")
+            continue
+        if key and not x.get("followup"): key=release_id(key,item["stamp"])
+        if key and any(e.get("story_key")==key for e in s["events"]):
+            reasons.add("Aynı olay yayımlandı")
+            continue
         score = score_of(x)
         try:
             if not validate(item,x) or score < 80:
+                reasons.add("Metin doğrulama veya önem puanı")
                 continue
             if draft is not reviewed and not evidence_ok(item,items,x.get("evidence")):
+                refs=x.get("evidence") or []
+                quotes=[v.get("quote","") for v in refs if isinstance(v,dict) and isinstance(v.get("quote"),str)] if isinstance(refs,list) else []
+                numbers=[set(re.findall(r"\d+(?:[.,]\d+)?",q)) for q in quotes]
+                reasons.add("Kaynak rakamları uyuşmuyor" if numbers and any(n!=numbers[0] for n in numbers) else "Bağımsız teyit eksik")
                 continue
             if item.get("prior"):
                 x["headline"]="Düzeltme • "+x["headline"]
                 x["series"]="Güncelleme"
             build(item,x)
-        except (FormatError, TypeError, KeyError, AttributeError):
+        except (FormatError, TypeError, KeyError, AttributeError) as exc:
+            reasons.add(str(exc) if isinstance(exc,FormatError) else "Taslak biçimi geçersiz")
             continue
         if x.get("kind") not in (kind,"haber") or x.get("cta") not in (cta,"yok"):
             continue
@@ -215,14 +266,20 @@ def main():
             continue
         interval=900 if score>=90 and x["stars"]==3 else (1800 if len(items)>=4 else 2700)
         if today>=daily_budget(s,NOW) and not (score>=90 and x["stars"]==3):
+            reasons.add("Günlük yayın bütçesi")
             continue
         if NOW-last<interval or (today>=12 and interval!=900):
+            reasons.add("Yayın aralığı")
             continue
+        x["story_key"]=key
+        refs={r["id"] for r in x["evidence"]}
+        times=sorted(i.get("first_seen",NOW) for i in items if i["id"] in refs)
+        x["confirmed_at"]=max(times,default=NOW)
         print("Haberi seçen editör:", label)
         break
     else:
         count(s,"editoryal_ret",1,NOW)
-        save(s)
+        finish(*(reasons or {"Editör uygun taslak üretmedi"}))
         print("Tüm editörler tamamlandı. Haber için Buffer çağrısı yapılmadı.")
         return
     count(s,"teyitli",1,NOW)
@@ -232,6 +289,8 @@ def main():
         print("Buffer gönderimi kaydedildi.")
         reconcile(s,save)
         collect_metrics(s,save,NOW)
+    else:
+        finish("Yayın servisi veya medya bütçesi")
     if s.get("last_receipt"):
         print("Son X yayın kanıtı:",s["last_receipt"])
 

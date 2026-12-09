@@ -18,7 +18,7 @@ class EditorFallbackTests(unittest.TestCase):
         limited.json.return_value = {"error":{"details":[{"retryDelay":"1800s"}]}}
         ok = Mock(status_code=200)
         ok.json.return_value = {"candidates":[{"content":{"parts":[{"text":'{"id":"a"}'}]}}]}
-        with patch.dict(os.environ, GEMINI_FREE_TIER="true", GEMINI_API_KEY="test"), patch.object(bot,"save"):
+        with patch.dict(os.environ, GEMINI_FREE_TIER="true", GEMINI_API_KEY="test", GEMINI_FREE_BACKUP_MODEL="test-backup"), patch.object(bot,"save"):
             with patch.object(bot.requests,"post",side_effect=[limited,ok]) as api:
                 self.assertEqual(bot.editorial(state,[item],"haber","yok"), {"id":"a"})
                 self.assertEqual(api.call_count,2)
