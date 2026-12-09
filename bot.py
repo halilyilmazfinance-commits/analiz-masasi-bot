@@ -56,11 +56,11 @@ def scan(s):
     return items
 
 
-def editorial(s, items, kind, cta,repair=""):
+def editorial(s, items, kind, cta,repair="", allow_local=True):
     from newsroom import DAY, cooldown
     from offline import local_item
     if os.getenv("GEMINI_FREE_TIER") != "true" or not os.getenv("GEMINI_API_KEY"):
-        return local_item(items)
+        return local_item(items) if allow_local else {}
     all_items = items
     items = sorted(items, key=lambda i: (not i["primary"], -i.get("stamp",0)))[:32]
     prompt = Path("editorial.txt").read_text(encoding="utf8")
@@ -117,7 +117,7 @@ def editorial(s, items, kind, cta,repair=""):
         print("Gemini", model, status)
         s["editor_status"] = model + " " + status
         save(s)
-    return local_item(all_items)
+    return local_item(all_items) if allow_local else {}
 
 
 
@@ -138,10 +138,9 @@ def main():
     alerts(s,notify,save,NOW)
     from engagement import candidate, publish_candidate
     engagement = candidate(s, NOW, daily_budget(s, NOW))
-    if engagement:
-        publish_candidate(s, save, engagement, NOW)
+    if engagement and publish_candidate(s, save, engagement, NOW):
+        collect_metrics(s, save, NOW)
     update_calendar(s,NOW)
-    collect_metrics(s, save, NOW)
     if s.get("last_receipt") and s.get("notified_receipt")!=s["last_receipt"] and NOW>=s.get("private_delivery_after",0):
         s["private_delivery_after"]=NOW+900
         if notify("Analiz Masası • Doğrulanmış X yayını\n"+s["last_receipt"]):
@@ -167,48 +166,70 @@ def main():
         if match and fresh(datetime.fromisoformat(record["checked_at"]).timestamp(),NOW):
             reviewed=dict(record,id=match["id"],evidence=[{"id":match["id"],"quote":match["title"]},{"id":record["other_url"],"quote":""}])
             break
-    x=reviewed or editorial(s,items,kind,cta)
-    from post_format import build,FormatError
-    for attempt in range(2):
-        item=next((i for i in items if i["id"]==x.get("id")),None)
-        if not item: return
+    from offline import local_item
+    from close_editor import select_close
+    from post_format import build, FormatError
+    from operations import count
+    by_id = {item["id"]: item for item in items}
+
+    def drafts():
+        if reviewed:
+            yield "Önceden doğrulanmış haber", reviewed
+        online = editorial(s, items, kind, cta, allow_local=False)
+        if online:
+            yield "Gemini", online
+            yield "Gemini düzeltme", editorial(s, items, kind, cta, repair="Kaynak, puan, biçim ve yayın koşullarını kontrol et.", allow_local=False)
+        for label, editor in (("Yerel editör", local_item), ("Kapanış editörü", select_close)):
+            try:
+                draft = editor(items)
+            except (ValueError, TypeError, KeyError, IndexError) as error:
+                print(label, type(error).__name__)
+                continue
+            if draft:
+                yield label, draft
+
+    for label, draft in drafts():
+        if not isinstance(draft, dict):
+            continue
+        item = by_id.get(draft.get("id")) if isinstance(draft.get("id"), str) else None
+        if not item or not fresh(item["stamp"], time.time()):
+            continue
+        x = draft.copy()
+        score = score_of(x)
         try:
-            if not validate(item,x): raise FormatError("Metin veya veri doğrulanamadı")
-            if not reviewed and not evidence_ok(item,items,x.get("evidence")):
-                raise FormatError("Bağımsız kaynak kanıtı eksik")
+            if not validate(item,x) or score < 80:
+                continue
+            if draft is not reviewed and not evidence_ok(item,items,x.get("evidence")):
+                continue
             if item.get("prior"):
                 x["headline"]="Düzeltme • "+x["headline"]
                 x["series"]="Güncelleme"
             build(item,x)
-            break
-        except (FormatError,TypeError) as exc:
-            if attempt or reviewed:
-                print("Zorunlu yayın alanları doğrulanamadı; gönderi engellendi.")
-                return
-            x=editorial(s,items,kind,cta,repair=str(exc)[:180])
-    from operations import count
-    score=score_of(x)
-    if not item or x.get("stars") not in (2,3) or score<80 or not (reviewed or evidence_ok(item,items,x.get("evidence"))):
+        except (FormatError, TypeError, KeyError, AttributeError):
+            continue
+        if x.get("kind") not in (kind,"haber") or x.get("cta") not in (cta,"yok"):
+            continue
+        if re.search(r"\bDM\b|özel mesaj",x["text"],re.I) and x["cta"]!="dm":
+            continue
+        interval=900 if score>=90 and x["stars"]==3 else (1800 if len(items)>=4 else 2700)
+        if today>=daily_budget(s,NOW) and not (score>=90 and x["stars"]==3):
+            continue
+        if NOW-last<interval or (today>=12 and interval!=900):
+            continue
+        print("Haberi seçen editör:", label)
+        break
+    else:
         count(s,"editoryal_ret",1,NOW)
         save(s)
-        print("Yayın koşullarını karşılayan teyitli haber yok.")
-        return
-    if not fresh(item["stamp"],time.time()) or not validate(item,x):
+        print("Tüm editörler tamamlandı. Haber için Buffer çağrısı yapılmadı.")
         return
     count(s,"teyitli",1,NOW)
-    if x.get("kind") not in (kind,"haber") or x.get("cta") not in (cta,"yok"):
-        return
-    if re.search(r"\bDM\b|özel mesaj",x["text"],re.I) and x["cta"]!="dm":
-        return
-    interval=900 if score>=90 and x["stars"]==3 else (1800 if len(items)>=4 else 2700)
-    if today>=daily_budget(s,NOW) and not (score>=90 and x["stars"]==3): return
-    if NOW-last<interval or (today>=12 and interval!=900):
-        return
     x["score"]=score
     x["interval"]=interval
     if publish(s,save,item,x):
         print("Buffer gönderimi kaydedildi.")
         reconcile(s,save)
+        collect_metrics(s,save,NOW)
     if s.get("last_receipt"):
         print("Son X yayın kanıtı:",s["last_receipt"])
 
