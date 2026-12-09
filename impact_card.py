@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from graphics import THEMES
-from post_format import DIRECTIONS, FormatError
+from post_format import DISPLAY, FormatError
 
 
 @lru_cache(maxsize=160)
@@ -52,16 +52,18 @@ def subject(x):
 def render_card(item,x,path="news.png"):
     paper, ink, muted, gold = "#F4EFE4", "#11232A", "#526066", "#D8AF6C"
     im = Image.new("RGB",(1600,1200),"#0D1C23")
-    with Image.open(Path(__file__).with_name("editorial-photos.png")) as sheet:
-        w,h = sheet.size
-        row, col = divmod(subject(x), 3)
-        photo = sheet.crop((col*w//3+3,row*h//2+3,(col+1)*w//3-3,(row+1)*h//2-3))
-    # Full-height photographic panel blends into the dark headline field.
-    hero = Image.new("RGB",(1600,469),"#0D1C23")
-    photo = ImageOps.fit(photo,(880,469),method=Image.Resampling.LANCZOS)
-    mask = Image.new("L",(880,1))
-    mask.putdata([round(255*min(1,i/320)) for i in range(880)])
-    hero.paste(photo,(720,0),mask.resize(photo.size))
+    if "sendikasyon" in x["headline"].lower():
+        with Image.open(Path(__file__).with_name("istanbul-finans.png")) as img:
+            photo=img.convert("RGB")
+    else:
+        with Image.open(Path(__file__).with_name("editorial-photos.png")) as sheet:
+            w,h=sheet.size
+            row,col=divmod(subject(x),3)
+            photo=sheet.crop((col*w//3+3,row*h//2+3,(col+1)*w//3-3,(row+1)*h//2-3))
+    hero=ImageOps.fit(photo,(1600,564),method=Image.Resampling.LANCZOS)
+    mask=Image.new("L",(1600,1))
+    mask.putdata([round(245-215*min(1,max(0,(i-490)/800))) for i in range(1600)])
+    hero.paste(Image.new("RGB",hero.size,"#0C1E2B"),(0,0),mask.resize(hero.size))
     im.paste(hero)
     d = ImageDraw.Draw(im)
     d.rectangle((0,0,1599,75),fill=ink)
@@ -88,30 +90,30 @@ def render_card(item,x,path="news.png"):
         typeset(d,x["headline"],(57,158,928,401),64,34,"display","#FFFAF0",True)
     d.text((59,420),"★"*x["stars"]+"☆"*(3-x["stars"]),font=font(26,"bold"),fill=gold,anchor="lt")
     typeset(d,"Kaynak  /  "+item["source"],(195,419,925,459),22,16,"regular","#E2E4E0")
-    d.rectangle((0,467,1599,471),fill=gold)
-    d.rounded_rectangle((48,488,1552,644),radius=18,fill="#172C36",outline="#36515B",width=2)
-    d.text((76,505),"HABERİN ÖZÜ",font=font(22,"bold"),fill=gold,anchor="lt")
-    typeset(d,x.get("text") or x["headline"],(76,542,1524,628),29,19,"regular","#F4EFE4")
-    d.text((57,669),"PİYASA ETKİSİ  /  UZMAN DEĞERLENDİRMESİ",font=font(28,"bold"),fill=gold,anchor="lt")
     products=x["products"]
-    gap=22
-    width=(1504-gap*(len(products)-1))//len(products)
+    d.rectangle((0,544,1599,1102),fill="#F3F1E9")
+    d.rectangle((52,535,196,546),fill="#D8AF6C")
+    d.text((57,573),"Piyasa etkisi",font=font(49,"display"),fill=ink,anchor="lt")
+    d.text((1538,593),"KOŞULLU GÖRÜNÜM",font=font(20,"bold"),fill=muted,anchor="rt")
+    top=657
+    step=421//len(products)
     for index,product in enumerate(products):
-        left=48+index*(width+gap)
-        right=left+width
+        y=top+step*index
+        d.line((57,y,1540,y),fill="#B2B9B3",width=2)
         direction=product["direction"]
-        tone={"yükseliş":"#71E5B1","düşüş":"#FF9393","belirsiz":"#F4C675"}[direction]
+        color={"yükseliş":"#12654D","düşüş":"#983F38","belirsiz":"#805920"}[direction]
         arrow={"yükseliş":"↑","düşüş":"↓","belirsiz":"↔"}[direction]
-        d.rounded_rectangle((left,718,right,1032),radius=22,fill="#162D38",outline="#395360",width=2)
-        d.rounded_rectangle((left+20,740,left+92,812),radius=14,fill="#233E4A")
-        d.text((left+56,776),arrow,font=font(44,"bold"),fill=tone,anchor="mm")
-        typeset(d,product["asset"],(left+106,745,right-18,811),35,20,"bold",paper,True)
-        d.text((left+22,831),{"yükseliş":"YUKARI YÖNLÜ","düşüş":"AŞAĞI YÖNLÜ","belirsiz":"KARIŞIK / BELİRSİZ"}[direction],font=font(21,"bold"),fill=tone,anchor="lt")
-        d.line((left+22,870,right-22,870),fill="#395360",width=2)
-        d.text((left+22,886),"NEDEN?",font=font(19,"bold"),fill=gold,anchor="lt")
-        typeset(d,product["reason"],(left+22,916,right-22,1012),28,18,"regular",paper)
-    d.rounded_rectangle((48,1052,1552,1145),radius=17,fill="#203640")
-    typeset(d,x["question"],(75,1063,1525,1132),29,20,"bold",paper,True)
-    d.text((57,1171),"Koşullu piyasa değerlendirmesi • Kesin yön veya getiri garantisi değildir.",font=font(19,"regular"),fill="#B2C2C5",anchor="lt")
+        label={"yükseliş":"Yukarı eğilim","düşüş":"Aşağı eğilim","belirsiz":"Yön belirsiz"}[direction]
+        mid=y+step//2
+        d.ellipse((59,mid-36,131,mid+36),fill=color)
+        d.text((95,mid-1),arrow,font=font(41,"bold"),fill="white",anchor="mm")
+        asset=DISPLAY.get(product["asset"],product["asset"])
+        typeset(d,asset,(154,mid-58,655,mid+15),48,25,"bold",ink,True)
+        d.text((155,mid+21),label,font=font(24,"bold"),fill=color,anchor="lt")
+        d.line((678,y+17,678,y+step-16),fill="#BDC4BF",width=2)
+        typeset(d,product["reason"],(718,y+12,1535,y+step-10),44 if len(products)==1 else 32,20,"regular",ink,True)
+    d.rectangle((0,1102,1599,1199),fill=ink)
+    d.rectangle((58,1133,65,1170),fill=gold)
+    typeset(d,x["question"],(92,1112,1533,1190),31,22,"bold",paper,True)
     im.save(path)
     return path

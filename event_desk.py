@@ -34,10 +34,21 @@ def persist_queue(state, items, now):
 
 
 def make(item, headline, asset, reason, quote, key, category, stars, facts=()):
+    direction="belirsiz"
+    if key in ("cpi","payroll"):
+        asset="ABD tahvil getirisi"
+        rising=bool(re.search(r"arttı|yükseldi",headline,re.I))
+        direction="yükseliş" if rising else "düşüş"
+        if key=="cpi":
+            reason=("Enflasyon beklentiyi aşarsa sıkı politika beklentisi kısa vadeli getirileri yükseltebilir." if rising else
+                    "Enflasyon beklenenden düşük kalırsa faiz indirimi beklentisi kısa vadeli getirileri düşürebilir.")
+        else:
+            reason=("İstihdam artışı beklentiyi aşarsa faiz indirimleri ötelenebilir; kısa vadeli getiriler yükselebilir." if rising else
+                    "Beklenenden zayıf istihdam faiz indirimi beklentisini artırıp kısa vadeli getirileri düşürebilir.")
     return dict(id=item["id"], headline=headline, text=headline, kind="haber", cta="yok",
                 series="Veriyi Yorumluyor", category=category, stars=stars,
                 points=[29,23,19,12,9] if stars==3 else [25,22,17,12,8],
-                products=[dict(asset=asset,direction="belirsiz",reason=reason,quote=quote)],
+                products=[dict(asset=asset,direction=direction,reason=reason,quote=quote)],
                 question=f"{asset} için hangi göstergeyi izliyorsunuz?",
                 evidence=[dict(id=item["id"],quote=quote)], story_key=key, facts=list(facts))
 
@@ -74,6 +85,16 @@ def official(item):
                     x["headline"]=x["text"]=x["headline"].replace(" ayında "," ayında "+m[1]+" kişi ")
             elif (m:=re.search(r"\b(?:at|to)\s+(\d+(?:[- ]\d/\d|\.\d+)?)\s+to\s+(\d+(?:[- ]\d/\d|\.\d+)?)\s+percent",q,re.I)):
                 x["facts"]=[("Hedef faiz aralığı",m[1]+" – "+m[2]+"%")]
+            if key=="payroll":
+                model=make(item,x["headline"],"ABD tahvil getirisi","",q,key,"macro",3)
+                x.update(products=model["products"],question=model["question"])
+            if key=="fed" and re.search(r"decided to (raise|lower|reduce|cut) the target range",q,re.I):
+                hike=bool(re.search(r"decided to raise",q,re.I))
+                x["products"]=[dict(asset="DXY",direction="yükseliş" if hike else "düşüş",quote=q,
+                    reason="Artış beklentiyi aşarsa faiz farkı doları destekleyebilir." if hike else "İndirim beklentiyi aşarsa faiz farkı doların aleyhine dönebilir."),
+                    dict(asset="XAUUSD",direction="düşüş" if hike else "yükseliş",quote=q,
+                    reason="Reel getiriler yükselirse faiz ödemeyen altın baskılanabilir." if hike else "Reel getiriler düşerse altın tutmanın fırsat maliyeti azalabilir.")]
+                x["question"]="Kararın etkisini DXY üzerinden mi, ons altın üzerinden mi izlersiniz?"
             return x
 
 
@@ -87,12 +108,14 @@ def releases(items, reasons):
         if CANADA.fullmatch(title):
             key="boc:second-rise"
             x=make(row,"Kanada Merkez Bankası üst üste ikinci kez faiz artırdı.","Kanada doları",
-                   "Kanada dolarının tepkisi faiz beklentilerine bağlı.",title,key,"centralbank",3)
+                   "Artış sürprizse daha yüksek faiz Kanada dolarına talebi artırabilir.",title,key,"centralbank",3)
+            x["products"][0]["direction"]="yükseliş"
         elif (m:=LOAN.fullmatch(title)) and not re.search(r"iddia|beklen|tahmin|[?]",title,re.I):
             company=m["company"]
             key="loan:"+company.casefold()
-            x=make(row,company+" sendikasyon kredisi sağladı.","Banka hisseleri",
-                   "Kâr etkisi kredinin finansman maliyetine bağlı.",title,key,"equities",2)
+            x=make(row,company+" sendikasyon kredisi sağladı.",company+" hissesi",
+                   "Kredi dış finansmana erişimi destekler. Hissede yön, borçlanma maliyetinin net faiz marjına etkisine bağlı.",title,key,"equities",2)
+            x["question"]=company+" için fonlama maliyetinde hangi göstergeyi izliyorsunuz?"
         else:
             continue
         groups[key].append((row,x))
