@@ -67,7 +67,7 @@ def report(s,save,notify,now):
     lines=[f"Analiz Masası • {target} TSİ",f"X bağlantısı doğrulanan yayın: {len(daily)}",
            f"Türler: {dict(Counter(e.get('kind') for e in daily))}",f"Bekleyen Buffer gönderisi: {int(bool(s.get('pending')))}",
            f"Buffer: {calls}/850 + 150 yedek • Cloudinary: {sum(now-t<30*DAY for t in s.get('uploads',[]))}/40",
-           f"Gemini: {sum(now-t<DAY for t in s.get('gemini',[]))}/24 günlük yerel sınır",
+           f"Gemini: {sum(now-t<DAY for t in s.get('gemini',[]))} istek denemesi (son 24 saat) • Sağlayıcı kalan kotası bilinmiyor • Son durum: {s.get('editor_status','kayıt yok')}",
            f"Kaynak hataları: {', '.join(k for k,v in s.get('sources',{}).items() if v['status']!='ok') or 'kayıt yok'}",
            f"Gerçek metrikli yayın: {sum(bool(e.get('metrics')) for e in daily)}/{len(daily)}"]
     stats=s.get("daily_counts",{}).get(str(target))

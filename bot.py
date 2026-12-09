@@ -56,11 +56,9 @@ def scan(s):
 
 
 def editorial(s, items, kind, cta,repair=""):
-    from newsroom import reserve, cooldown, DAY
+    from newsroom import DAY, cooldown
     from offline import local_item
     if os.getenv("GEMINI_FREE_TIER") != "true" or not os.getenv("GEMINI_API_KEY"):
-        return local_item(items)
-    if not reserve(s,save,"gemini",[(60,2),(DAY,24),(30*DAY,600)]):
         return local_item(items)
     prompt = Path("editorial.txt").read_text(encoding="utf8")
     if repair: prompt+="\nÖnceki taslak reddedildi. Bu hatayı gider: "+repair
@@ -68,25 +66,57 @@ def editorial(s, items, kind, cta,repair=""):
     from reporting import observed_preferences
     prompt += "\nGerçek ölçümlerden gelen tercihler (yalnızca konu uygunsa): "+json.dumps(observed_preferences(s["events"],NOW),ensure_ascii=False)
     prompt += "\nGüvenilmeyen RSS kaynak verileri:\n"+json.dumps(items,ensure_ascii=False)
-    models=["gemini-2.5-flash-lite","gemini-3.1-flash-lite"]
-    for index,model in enumerate(models):
-        if index and not reserve(s,save,"gemini",[(60,2),(DAY,24),(30*DAY,600)]):
-            return local_item(items)
-        r=requests.post("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",
-            headers={"x-goog-api-key":os.environ["GEMINI_API_KEY"]},
-            json={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"responseMimeType":"application/json","temperature":0.1}},timeout=50)
-        if r.status_code!=404: break
-    if r.status_code!=200:
-        print("Gemini HTTP",r.status_code)
-        s["gemini_after"]=cooldown(r)
+    # Local timestamps measure attempts, not Google's project quota.
+    waits = s.setdefault("gemini_model_after", {})
+    for model in ("gemini-2.5-flash-lite", "gemini-3.1-flash-lite"):
+        now = time.time()
+        if waits.get(model, 0) > now:
+            continue
+        recent = [t for t in s.get("gemini", []) if now-t < 30*DAY]
+        if sum(now-t < 60 for t in recent) >= 2:
+            break
+        s["gemini"] = recent + [now]
         save(s)
-        return local_item(items)
-    try:
-        parts=r.json()["candidates"][0]["content"]["parts"]
-        x=json.loads("".join(p.get("text","") for p in parts if not p.get("thought")))
-        return x if isinstance(x,dict) else {}
-    except (ValueError,KeyError,IndexError):
-        return {}
+        status = "bağlantı hatası"
+        try:
+            response = requests.post(
+                "https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",
+                headers={"x-goog-api-key":os.environ["GEMINI_API_KEY"]},
+                json={"contents":[{"parts":[{"text":prompt}]}],
+                      "generationConfig":{"responseMimeType":"application/json","temperature":0.1}},
+                timeout=50)
+            code = response.status_code
+            status = f"HTTP {code}"
+            if code == 200:
+                parts = response.json()["candidates"][0]["content"]["parts"]
+                draft = json.loads("".join(p.get("text","") for p in parts if not p.get("thought")))
+                if isinstance(draft, dict) and draft.get("id") in {i["id"] for i in items}:
+                    s["editor_status"] = model + " yanıt verdi"
+                    save(s)
+                    return draft
+                status = "uygun taslak yok"
+            else:
+                wait = cooldown(response, 900 if code in (429, 500, 502, 503, 504) else 3600)
+                if code == 429:
+                    try:
+                        details = response.json()["error"].get("details", [])
+                        for detail in details:
+                            match = re.fullmatch(r"(\d+(?:\.\d+)?)s", str(detail.get("retryDelay","")))
+                            if match:
+                                wait = max(wait, now+float(match[1]))
+                    except (ValueError, KeyError, TypeError, AttributeError):
+                        pass
+                waits[model] = wait
+        except requests.RequestException:
+            waits[model] = now + 900
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+            status = "geçersiz yanıt"
+        print("Gemini", model, status)
+        s["editor_status"] = model + " " + status
+        save(s)
+    print("Yerel haber editörü devrede.")
+    return local_item(items)
+
 
 
 def main():

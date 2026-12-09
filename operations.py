@@ -29,7 +29,6 @@ def daily_budget(s,now):
 
 def alerts(s,notify,save,now):
     quotas=(("Buffer","calls",1000,30*DAY,(70,80,85,95,100)),
-            ("Gemini","gemini",24,DAY,(70,85,95,100)),
             ("Cloudinary","uploads",40,30*DAY,(70,85,95,100)))
     for name,key,cap,window,levels in quotas:
         used=sum(now-t<window for t in s.get(key,[]))
