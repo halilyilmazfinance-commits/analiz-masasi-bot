@@ -56,7 +56,7 @@ def publish(s,save,item,x):
     full,compact=build(item,x,observed_preferences(s.get("events",[]),now).get("tags",[]))
     assets=""
     try:
-        if os.getenv("CLOUDINARY_FREE_TIER")!="true" or (full and full[1]>=7 and x["score"]<85):
+        if os.getenv("CLOUDINARY_FREE_TIER")!="true" or False:
             raise ValueError("Text edition")
         path=render_card(item,x)
         cloud=os.environ["CLOUDINARY_CLOUD_NAME"]
@@ -76,11 +76,11 @@ def publish(s,save,item,x):
             url=r.json().get("secure_url","")
             if url.startswith("https://"): assets=",assets:[{image:{url:"+json.dumps(url)+"}}]"
     except Exception: print("Media unavailable; text fallback")
-    available=[v for v in (full,compact if assets else None) if v]
+    available=[v for v in (full,compact) if v] if assets else []
     if not available:
         print("Ürün gerekçesi için görsel gerekli; yükleme doğrulanmadı.")
         return False
-    chosen=max(available,key=lambda v:v[1])
+    chosen=full if full else compact
     body,_,invitation=chosen
     if not invitation and x["cta"] in ("dm","takip"): x["cta"]="yorum"
     c=channel(s,save)
@@ -88,7 +88,7 @@ def publish(s,save,item,x):
     if not fresh(item["stamp"],time.time()): return False
     record=dict(title=item["title"],url=item["url"],source=item["source"],time=now,
                 kind=x["kind"],cta=x["cta"],series=x.get("series",""),category=x.get("category","macro"),
-                stars=x["stars"],headline=x["headline"],products=x["products"],question=x["question"],format_version=2,tags=re.findall(r"#\w+",text),score=x["score"],interval=x["interval"],image=bool(assets),
+                stars=x["stars"],headline=x["headline"],products=x["products"],question=x["question"],format_version=3,tags=re.findall(r"#\w+",text),score=x["score"],interval=x["interval"],image=bool(assets),
                 evidence=[ref["id"] for ref in x["evidence"]])
     from event_desk import card_facts
     record["facts"]=card_facts(item,x)

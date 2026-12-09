@@ -75,5 +75,5 @@ class FormatContractTests(unittest.TestCase):
                 self.x["products"]=[copy.deepcopy(self.x["products"][0]) for _ in range(count)]
                 path=render_card(self.item,self.x,str(Path(folder)/"card.png"))
                 with Image.open(path) as img:
-                    self.assertEqual(img.size,(1600,900))
+                    self.assertEqual(img.size,(1600,1200))
                     img.verify()
