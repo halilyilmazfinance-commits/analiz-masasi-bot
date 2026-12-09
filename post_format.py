@@ -35,7 +35,7 @@ EXTRA=(("tedarik|supply chain","TedarikZinciri"),("avrupa birliği|avrupa komisy
        ("faiz|interest rate|policy rate","Faiz"),("üretim|production","Üretim"),("enflasyon|inflation","Enflasyon"),
        ("istihdam|employment|payroll","İstihdam"),("yatırım|investment","Yatırım"),("ihracat|export","İhracat"),
        ("enerji|energy","Enerji"),("petrol|crude","Petrol"))
-DIRECTIONS={"yükseliş":"↑","düşüş":"↓","belirsiz":"↔"}
+DIRECTIONS={"yükseliş":"⬆️","düşüş":"⬇️","belirsiz":"↔️"}
 UNSAFE=re.compile(r"garanti(?:li)? (?:kazanç|getiri|kâr)|kesin(?:likle)? (?:yüksel|düş|art|azal)|mutlaka (?:al|sat)|\b(?:kaçırma|risksiz|uçacak|çakılacak)\b",re.I)
 ABSOLUTE=re.compile(r"\b(?:yükselecek|düşecek|kazanacak|kesindir|artacaktır|azalacaktır|alınmalı|satılmalı|yükselecektir|düşecektir)\b",re.I)
 GENERIC={"hangi","nasıl","neden","sizce","siz","haber","varlık","piyasa","bekliyor","etkiler","gelişme","izlersiniz","düşünüyorsunuz","genel","fiyat","veri","sonra"}
@@ -76,6 +76,14 @@ def build(item,x,preferred=()):
         if not isinstance(asset,str) or not isinstance(direction,str) or asset not in RULES or asset in used or direction not in DIRECTIONS:
             raise FormatError("Ürün veya yön geçersiz")
         signal,channel,pool=RULES[asset]
+        # Explicit macro transmission channels, not automatic direction assignments.
+        macro=r"federal reserve|\\bfed\\b|fomc|nonfarm payroll|consumer price index|u\\.s\\. inflation|abd.{0,35}(?:tüfe|enflasyon|istihdam|faiz|tüketici fiyatları)|tarım dışı istihdam|treasury yield"
+        if asset in ("XAUUSD","DXY","EURUSD","GBPUSD","USDJPY","ABD tahvilleri","Nasdaq","S&P 500","Bitcoin"):
+            signal += "|"+macro
+        if asset in ("Bitcoin","Nasdaq","S&P 500"):
+            channel += "|faiz|likidite|getiri|risk|dolar"
+        if asset in ("EURUSD","GBPUSD","USDJPY"):
+            channel += "|fed|dolar|faiz|getiri"
         quote=clean(row.get("quote"),400)
         reason=clean(row.get("reason"),130)
         if quote not in data or not re.search(signal,quote,re.I):
@@ -87,6 +95,13 @@ def build(item,x,preferred=()):
         if not numbers(reason).issubset(numbers(data)):
             raise FormatError("Gerekçede kaynaksız rakam")
         used.add(asset)
+        up=re.search(r"destekleyebilir|güçlenebilir|yükselebilir|artabilir|değer kazanabilir|yukarı",reason,re.I)
+        down=re.search(r"baskılayabilir|zayıflayabilir|düşebilir|azalabilir|değer kaybedebilir|aşağı|baskı altında",reason,re.I)
+        if direction=="yükseliş" and down and not up or direction=="düşüş" and up and not down:
+            # Only reject when the directional verb explicitly names the affected asset,
+            # rather than an intermediate variable such as falling yields.
+            if re.search(re.escape(asset)+r"\\s+(?:fiyatı\\s+)?(?:düşebilir|zayıflayabilir|yükselebilir|güçlenebilir)",reason,re.I):
+                raise FormatError("Ürün yönü ile gerekçe çelişiyor")
         reasons.append(f"{asset} {DIRECTIONS[direction]} {reason.rstrip('.')}.")
         tags.extend(pool.split())
     if not question.endswith("?") or question.count("?")!=1 or len(question.split())<4 or not roots(question)&roots(data+" "+" ".join(used)):
@@ -105,11 +120,11 @@ def build(item,x,preferred=()):
     def fit(lines):
         for count in range(min(8,len(tags)),0,-1):
             for call in ([invitation,None] if invitation else [None]):
-                parts=[prefix,lines,question]+([call] if call else [])+[" ".join("#"+t for t in tags[:count])]
+                parts=[prefix,lines]+([question] if lines==short+" • Gerekçe görselde." else [])+([call] if call else [])+[" ".join("#"+t for t in tags[:count])]
                 body="\n".join(parts)
                 if within_x_limit(body,item["url"]): return (body,count,call)
         return None
-    full=fit("Olası etki: "+" ".join(reasons))
+    full=fit("Olası etki: "+"\n".join(reasons))
     compact=fit(short+" • Gerekçe görselde.")
     if not full and not compact: raise FormatError("Zorunlu alanlar X sınırına sığmıyor")
     return full,compact
