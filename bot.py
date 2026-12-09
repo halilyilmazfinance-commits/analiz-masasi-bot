@@ -156,10 +156,18 @@ def main():
             s["notified_receipt"]=s["last_receipt"]
         save(s)
     report(s,save,notify,NOW)
+    from daily_editions import edition, publish_edition
+    now=time.time()
+    budget=daily_budget(s,now)
+    engagement=candidate(s,now,budget)
+    if engagement:
+        if publish_candidate(s,save,engagement,now):
+            collect_metrics(s,save,now)
+    else:
+        planned=edition(s,now,budget)
+        if planned and publish_edition(s,save,planned,now):
+            collect_metrics(s,save,now)
     news(s)
-    engagement = candidate(s, time.time(), daily_budget(s, time.time()))
-    if engagement and publish_candidate(s, save, engagement, time.time()):
-        collect_metrics(s, save, time.time())
 
 
 def news(s):
@@ -188,7 +196,9 @@ def news(s):
     recent=[t for t in s["submissions"] if NOW-t<30*DAY]
     today=sum(day(t)==day(NOW) for t in recent)
     last=max(s.get("last_sent",0),s.get("last_submit",0))
-    if today>=15 or len(recent)>=360 or NOW-last<900:
+    from engagement import today_questions
+    reserved=max(0,2-len(today_questions(s,NOW)))
+    if today>=12-reserved or len(recent)>=360-reserved or NOW-last<900:
         finish("Yayın kotası veya asgari bekleme süresi")
         return
     kind,cta=plan(s["events"],NOW,optimize(s["events"],NOW))
@@ -267,10 +277,10 @@ def news(s):
         if re.search(r"\bDM\b|özel mesaj",x["text"],re.I) and x["cta"]!="dm":
             continue
         interval=900 if score>=90 and x["stars"]==3 else (1800 if len(items)>=4 else 2700)
-        if today>=daily_budget(s,NOW) and not (score>=90 and x["stars"]==3):
+        if today>=max(0,daily_budget(s,NOW)-reserved):
             reasons.add("Günlük yayın bütçesi")
             continue
-        if NOW-last<interval or (today>=12 and interval!=900):
+        if NOW-last<interval or (today>=9-reserved and score<90):
             reasons.add("Yayın aralığı")
             continue
         x["story_key"]=key

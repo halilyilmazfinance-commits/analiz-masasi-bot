@@ -90,6 +90,8 @@ def publish(s,save,item,x):
                 kind=x["kind"],cta=x["cta"],series=x.get("series",""),category=x.get("category","macro"),
                 stars=x["stars"],headline=x["headline"],products=x["products"],question=x["question"],format_version=2,tags=re.findall(r"#\w+",text),score=x["score"],interval=x["interval"],image=bool(assets),
                 evidence=[ref["id"] for ref in x["evidence"]])
+    from event_desk import card_facts
+    record["facts"]=card_facts(item,x)
     record.update(story_key=x.get("story_key"),confirmed_at=x.get("confirmed_at"),followup=bool(x.get("followup")))
     if item.get("prior"):
         record.update(prior=item["prior"],revision=item["revision"])
