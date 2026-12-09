@@ -1,117 +1,107 @@
-"""1600×900 branded card. Refuse any element that does not fit."""
+"""Render self-contained editorial news artwork from verified publication fields."""
 from datetime import datetime
 from functools import lru_cache
-from math import cos, sin, pi
+from pathlib import Path
 import re
 from zoneinfo import ZoneInfo
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 from graphics import THEMES
 from post_format import DIRECTIONS, FormatError
 
 
-def draw_hero(d, headline, style, accent, font):
-    # A wireframe globe and editorial illustrations carry no numerical data.
-    cx, cy, radius = 1370, 235, 114
-    for width in (228, 160, 78):
-        d.ellipse((cx-width//2, cy-radius, cx+width//2, cy+radius), outline="#355268", width=2)
-    for height in (50, 124):
-        d.ellipse((cx-radius, cy-height//2, cx+radius, cy+height//2), outline="#355268", width=2)
-    for degree in range(0, 360, 10):
-        angle = degree*pi/180
-        length = 9 if degree % 30 == 0 else 4
-        d.line([(cx+int(r*cos(angle)), cy+int(r*sin(angle))) for r in (126, 126+length)],
-               fill="#617584", width=2)
-    if re.search(r"petrol|brent|doğal gaz|opec", headline, re.I):
-        style = "energy"
-    elif re.search(r"altın|gümüş|maden|ham madde|bakır", headline, re.I):
-        style = "metal"
-    elif re.search(r"bitcoin|kripto", headline, re.I):
-        style = "coin"
-    elif re.search(r"merkez bankası|\\bfed\\b|faiz kararı", headline, re.I):
-        style = "bank"
-    light, shadow = "#F8E7BE", "#866637"
-    if style == "metal":
-        for x, y in [(cx-82,cy+5),(cx-2,cy+5),(cx-45,cy-34)]:
-            d.polygon([(x,y+32),(x+13,y),(x+72,y),(x+84,y+32)],fill=accent)
-            d.polygon([(x+13,y),(x+30,y-13),(x+87,y-13),(x+72,y)],fill=light)
-            d.polygon([(x+72,y),(x+87,y-13),(x+99,y+17),(x+84,y+32)],fill=shadow)
-    elif style == "bank":
-        d.polygon([(cx-95,cy-26),(cx,cy-77),(cx+95,cy-26)],fill=accent)
-        d.line((cx-62,cy-33,cx,cy-64,cx+62,cy-33),fill=light,width=3)
-        for x in range(cx-68,cx+69,40):
-            d.rectangle((x,cy-16,x+18,cy+42),fill=accent)
-            d.line((x+4,cy-13,x+4,cy+38),fill=light,width=3)
-        for y,w in [(cy+45,82),(cy+56,94)]:
-            d.rectangle((cx-w,y,cx+w,y+7),fill=accent)
-    elif style == "energy":
-        d.rounded_rectangle((cx-50,cy-60,cx+50,cy+58),radius=13,fill="#93582D",outline=accent,width=4)
-        for y in (cy-56,cy-22,cy+24,cy+52):
-            d.ellipse((cx-50,y-8,cx+50,y+8),outline=accent,width=4)
-        d.polygon([(cx,cy-17),(cx-12,cy+4),(cx,cy+12),(cx+12,cy+4)],fill=light)
-    else:
-        symbol = {"coin":"BTC","alert":"!","question":"?","compare":"≷","fork":"Y",
-                  "book":"i","arrows":"⇄","update":"↻"}.get(style,"%")
-        d.ellipse((cx-68,cy-65,cx+70,cy+72),fill=shadow)
-        d.ellipse((cx-70,cy-70,cx+64,cy+64),fill="#182D40",outline=accent,width=7)
-        d.ellipse((cx-58,cy-58,cx+52,cy+52),outline=accent,width=2)
-        d.text((cx-3,cy-4),symbol,font=font(38 if symbol=="BTC" else 60,True),fill=light,anchor="mm")
+@lru_cache(maxsize=160)
+def font(size, style):
+    names = {"display": "DejaVuSerif-Bold", "bold": "DejaVuSans-Bold", "regular": "DejaVuSans"}
+    return ImageFont.truetype(names[style] + ".ttf", size)
+
+
+def typeset(draw, text, box, start, minimum, style, color, center=False):
+    left, top, right, bottom = box
+    for size in range(start, minimum - 1, -1):
+        face = font(size, style)
+        lines = []
+        for word in text.split():
+            if lines and draw.textlength(lines[-1] + " " + word, font=face) <= right - left:
+                lines[-1] += " " + word
+            else:
+                lines.append(word)
+        step = round(size * 1.22)
+        height = step * len(lines)
+        if height > bottom-top or any(draw.textlength(line,font=face)>right-left for line in lines):
+            continue
+        y = top + (bottom-top-height)//2 if center else top
+        for line in lines:
+            draw.text((left,y),line,font=face,fill=color,anchor="lt")
+            y += step
+        return
+    raise FormatError("Görsel metni ayrılan alana sığmıyor")
+
+
+def subject(x):
+    title = x["headline"].casefold()
+    for pattern, index in ((r"bitcoin|ethereum|kripto",2),(r"petrol|brent|doğal gaz|opec",1),
+                           (r"altın|gümüş|maden|ham madde|bakır",0),
+                           (r"asgari ücret|istanbul|türkiye|türkiye’de",4),
+                           (r"\bfed\b|\becb\b|merkez bankası|faiz kararı",3)):
+        if re.search(pattern,title):
+            return index
+    return {"metals":0,"energy":1,"crypto":2,"centralbank":3,"turkey":4}.get(x.get("category"),5)
 
 
 def render_card(item,x,path="news.png"):
-    im=Image.new("RGB",(1600,900),"#091625")
-    d=ImageDraw.Draw(im)
-    label,accent,_,style=THEMES.get(x.get("category"),THEMES["macro"])
-    @lru_cache(maxsize=96)
-    def font(n,bold=False):
-        name="DejaVuSans"+("-Bold" if bold else "")+".ttf"
-        return ImageFont.truetype(name,n)
-    def fit(text,box,size,minimum,bold=False,color="white"):
-        left,top,right,bottom=box
-        for n in range(size,minimum-1,-1):
-            f=font(n,bold)
-            lines=[""]
-            for word in text.split():
-                combined=(lines[-1]+" "+word).strip()
-                if lines[-1] and d.textlength(combined,font=f)>right-left:
-                    lines.append(word)
-                else: lines[-1]=combined
-            if len(lines)*(n+7)<=bottom-top and all(d.textlength(line,font=f)<=right-left for line in lines):
-                for index,line in enumerate(lines):
-                    d.text((left,top+index*(n+7)),line,font=f,fill=color,anchor="lt")
-                return
-        raise FormatError("Görsel kutusuna sığmayan metin")
-    for y in range(370):
-        t = 1-y/370
-        d.line((0,y,1599,y),fill=(int(10+12*t),int(24+15*t),int(38+19*t)))
-    d.rectangle((0,0,1599,10),fill="#E7C47C")
-    d.text((65,51),"ANALİZ MASASI",font=font(40,True),fill="#E7C47C",anchor="lt")
-    fit(label,(600,48,1170,110),28,23,True,accent)
-    d.text((1530,53),"★"*x["stars"]+"  /  3",font=font(30,True),fill=accent,anchor="rt")
-    d.line((65,123,1535,123),fill="#536779",width=2)
-    draw_hero(d, x["headline"], style, accent, font)
-    fit(x["headline"],(65,149,1190,337),64,36,True)
-    d.text((66,350),"ÜRÜNLERE OLASI ETKİ",font=font(22,True),fill="#E7C47C",anchor="lt")
-    products=x["products"]
-    height=(313-(len(products)-1)*9)//len(products)
-    for index,row in enumerate(products):
-        top=390+index*(height+9)
-        direction=row["direction"]
-        color={"yükseliş":"#4BD9A0","düşüş":"#FF8E8E","belirsiz":"#E7C47C"}[direction]
-        d.rounded_rectangle((65,top,1535,top+height),radius=15,fill="#172B40")
-        d.line((465,top+14,465,top+height-14),fill="#41556A",width=2)
-        d.rectangle((68,top+12,74,top+height-12),fill=color)
-        middle = top + height//2
-        fit(row["asset"],(100,middle-40,445,middle+4),35,24,True)
-        fit(DIRECTIONS[direction]+" "+direction.replace("i","İ").upper(),(100,top+height//2,455,top+height-5),23,18,True,color)
-        inset = max(12, (height-120)//2)
-        fit(row["reason"],(485,top+inset,1500,top+height-inset+7),38,22)
-    d.rounded_rectangle((65,716,1535,800),radius=14,fill="#213448")
-    d.text((108,757),"?",font=font(40,True),fill=accent,anchor="mm")
-    fit(x["question"],(150,727,1505,798),31,23,True)
-    d.line((65,807,1535,807),fill="#536779",width=2)
-    stamp=datetime.fromtimestamp(item["stamp"],ZoneInfo("Europe/Istanbul")).strftime("%d.%m.%Y %H:%M TSİ")
-    fit("Kaynak • "+item["source"],(65,836,725,885),25,20,color="#BCC9D8")
-    d.text((1530,839),stamp,font=font(24),fill="#BCC9D8",anchor="rt")
+    paper, ink, muted, gold = "#F4EFE4", "#11232A", "#526066", "#D8AF6C"
+    im = Image.new("RGB",(1600,900),paper)
+    with Image.open(Path(__file__).with_name("editorial-photos.png")) as sheet:
+        w,h = sheet.size
+        row, col = divmod(subject(x), 3)
+        photo = sheet.crop((col*w//3+3,row*h//2+3,(col+1)*w//3-3,(row+1)*h//2-3))
+    # Full-height photographic panel blends into the dark headline field.
+    hero = Image.new("RGB",(1600,469),"#0D1C23")
+    photo = ImageOps.fit(photo,(880,469),method=Image.Resampling.LANCZOS)
+    mask = Image.new("L",(880,1))
+    mask.putdata([round(255*min(1,i/320)) for i in range(880)])
+    hero.paste(photo,(720,0),mask.resize(photo.size))
+    im.paste(hero)
+    d = ImageDraw.Draw(im)
+    d.rectangle((0,0,1599,75),fill=ink)
+    # Bespoke masthead with ascending market bars.
+    for i,bar in enumerate((12,22,34)):
+        d.rectangle((57+i*11,52-bar,63+i*11,52),fill=gold)
+    d.text((108,21),"ANALİZ MASASI",font=font(29,"bold"),fill=paper,anchor="lt")
+    stamp = datetime.fromtimestamp(item["stamp"],ZoneInfo("Europe/Istanbul")).strftime("%d.%m.%Y   •   %H:%M TSİ")
+    d.text((1544,25),stamp,font=font(22,"regular"),fill=paper,anchor="rt")
+    label = THEMES.get(x.get("category"),THEMES["macro"])[0]
+    d.line((58,119,101,119),fill=gold,width=4)
+    d.text((118,106),label,font=font(24,"bold"),fill=gold,anchor="lt")
+    typeset(d,x["headline"],(57,158,928,401),64,34,"display","#FFFAF0",True)
+    d.text((59,420),"★"*x["stars"]+"☆"*(3-x["stars"]),font=font(26,"bold"),fill=gold,anchor="lt")
+    typeset(d,"Kaynak  /  "+item["source"],(195,419,925,459),22,16,"regular","#E2E4E0")
+    d.rectangle((0,467,1599,471),fill=gold)
+    d.text((57,499),"Piyasaya olası etkisi",font=font(34,"display"),fill=ink,anchor="lt")
+    d.line((57,552,1542,552),fill="#B4B4A7",width=2)
+    products = x["products"]
+    gap = 52
+    width = (1486-gap*(len(products)-1))//len(products)
+    for index, product in enumerate(products):
+        left = 57+index*(width+gap)
+        if index:
+            d.line((left-gap//2,577,left-gap//2,755),fill="#B4B4A7",width=2)
+        direction = product["direction"]
+        tone = {"yükseliş":"#12604B","düşüş":"#923D39","belirsiz":"#795518"}[direction]
+        effect = DIRECTIONS[direction]+"  "+direction.replace("i","İ").upper()
+        if len(products)==1:
+            typeset(d,product["asset"],(left,577,535,664),56,30,"bold",ink,True)
+            d.text((left,686),effect,font=font(27,"bold"),fill=tone,anchor="lt")
+            d.line((564,582,564,746),fill="#BCB8A8",width=2)
+            typeset(d,product["reason"],(605,577,1542,754),40,26,"regular",ink,True)
+        else:
+            typeset(d,product["asset"],(left,574,left+width,626),36,23,"bold",ink)
+            d.text((left,628),effect,font=font(21,"bold"),fill=tone,anchor="lt")
+            typeset(d,product["reason"],(left,669,left+width,776),29,19,"regular",ink)
+    d.rectangle((0,791,1599,899),fill=ink)
+    d.text((58,827),"?",font=font(35,"display"),fill=gold,anchor="lt")
+    d.line((113,818,113,869),fill="#66716D",width=2)
+    typeset(d,x["question"],(145,802,1536,889),32,23,"bold",paper,True)
     im.save(path)
     return path
