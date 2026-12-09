@@ -9,8 +9,25 @@ DECISIONS = (
 BANKS = {"Federal Reserve":"Fed","ECB":"Avrupa Merkez Bankası","BoC":"Kanada Merkez Bankası","Bank of England":"İngiltere Merkez Bankası"}
 
 
+MONTHS = dict(zip("january february march april may june july august september october november december".split(),
+                  "Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split()))
+
+
 def local_item(items):
     for i in items:
+        if i["source"] == "BLS" and i["primary"]:
+            match = re.match(
+                r"\s*(?:Total )?nonfarm payroll employment (increased|rose|decreased|declined|fell) by ([\d,]+) in ([A-Za-z]+)\b",
+                i["summary"], re.I)
+            if match and match[3].lower() in MONTHS:
+                rising = match[1].lower() in ("increased", "rose")
+                headline = f"ABD’de tarım dışı istihdam {MONTHS[match[3].lower()]} ayında " + ("arttı." if rising else "azaldı.")
+                return dict(id=i["id"], headline=headline, text=headline,
+                            points=[28,22,17,11,8], stars=3, category="macro", kind="haber",
+                            cta="yok", series="Veriyi Yorumluyor", question="ABD tahvilleri için hangi vadeyi izliyorsunuz?",
+                            products=[dict(asset="ABD tahvilleri", direction="belirsiz",
+                                           reason="Tahvil getirilerinin tepkisi beklenti farkına bağlı.", quote=match[0].strip())],
+                            evidence=[dict(id=i["id"],quote=match[0].strip())])
         bank=BANKS.get(i["source"])
         if not bank or not i["primary"]:
             continue
