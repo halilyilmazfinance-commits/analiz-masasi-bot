@@ -21,7 +21,7 @@ RULES={
  "Ethereum":("ethereum|ether\\b","ethereum|ağ|fon|talep|arz","Ethereum ETH Kripto DijitalVarlıklar"),
  "Kanada doları":("kanada merkez bankası|bank of canada","kanada|faiz|kur","KanadaDoları CAD Kanada Faiz Döviz"),
  "DXY":("federal reserve|fomc|dollar index|dolar endeksi|u.s. inflation|abd enflasyon","dolar|faiz|getiri|fed","DXY DolarEndeksi Dolar Döviz"),
- "ABD tahvilleri":("federal reserve|fomc|target range|treasury yield|abd tahvil|u.s. inflation|nonfarm payroll|consumer price index|fed faiz","faiz|getiri|vade|tahvil|enflasyon","ABDTahvilleri Tahvil Faiz SabitGetiri"),
+ "ABD tahvilleri":("federal reserve|fomc|target range|treasury yield|abd tahvil|u.s. inflation|nonfarm payroll|consumer price index|tarım dışı istihdam|abd.{0,30}(?:tüfe|tüketici fiyatları|enflasyon)|fed faiz","faiz|getiri|vade|tahvil|enflasyon","ABDTahvilleri Tahvil Faiz SabitGetiri"),
  "Nasdaq":("nasdaq|semiconductor|yarı iletken|teknoloji hisseleri","teknoloji|çip|kâr|gelir|maliyet","Nasdaq Teknoloji Borsa HisseSenedi"),
  "S&P 500":("s&p 500|sp500|abd borsaları|us equities","kâr|faiz|değerleme|hisse","SP500 ABDBorsaları Borsa HisseSenedi"),
  "Dow Jones":("dow jones|dow industrial","sanayi|faiz|hisse|kâr","DowJones ABDBorsaları Borsa HisseSenedi"),

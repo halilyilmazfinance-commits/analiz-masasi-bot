@@ -169,7 +169,7 @@ def news(s):
     from reporting import collect_metrics, optimize
     from operations import daily_budget
     from operations import count
-    from event_desk import releases, followups, release_id, topic
+    from event_desk import releases, secondary_releases, followups, release_id, topic
     s.pop("scan_model_error",None)
     reasons=set()
     def finish(*labels):
@@ -209,6 +209,8 @@ def news(s):
     def drafts():
         for release in releases(items,reasons):
             yield "Teyit masası",release
+        for release in secondary_releases(items,reasons):
+            yield "Veri teyidi",release
         for followup in followups(items,s["events"]):
             yield "Piyasa tepkisi",followup
         if reviewed:
