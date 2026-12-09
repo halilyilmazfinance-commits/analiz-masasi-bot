@@ -62,7 +62,8 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
     if os.getenv("GEMINI_FREE_TIER") != "true" or not os.getenv("GEMINI_API_KEY"):
         return local_item(items) if allow_local else {}
     all_items = items
-    items = sorted(items, key=lambda i: (not i["primary"], -i.get("stamp",0)))[:32]
+    from market_selection import shortlist
+    items = shortlist(items)
     prompt = Path("editorial.txt").read_text(encoding="utf8")
     if repair: prompt+="\nÖnceki taslak reddedildi. Bu hatayı gider: "+repair
     prompt += "\nTercih edilen tür ve çağrı: "+kind+", "+cta+". Uygun değilse haber ve yok kullan."
@@ -71,7 +72,7 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
     prompt += "\nGüvenilmeyen RSS kaynak verileri:\n"+json.dumps(items,ensure_ascii=False)
     # Local timestamps measure attempts, not Google's project quota.
     waits = s.setdefault("gemini_model_after", {})
-    for model in ("gemini-2.5-flash-lite", "gemini-3.1-flash-lite"):
+    for model in ("gemini-3.1-flash-lite", "gemini-2.5-flash-lite"):
         now = time.time()
         if waits.get(model, 0) > now:
             continue
@@ -168,6 +169,7 @@ def main():
             break
     from offline import local_item
     from close_editor import select_close
+    from market_selection import calendar_draft
     from post_format import build, FormatError
     from operations import count
     by_id = {item["id"]: item for item in items}
@@ -179,7 +181,7 @@ def main():
         if online:
             yield "Gemini", online
             yield "Gemini düzeltme", editorial(s, items, kind, cta, repair="Kaynak, puan, biçim ve yayın koşullarını kontrol et.", allow_local=False)
-        for label, editor in (("Yerel editör", local_item), ("Veri editörü", select_close)):
+        for label, editor in (("Yerel editör", local_item), ("Veri editörü", select_close), ("Takvim editörü", calendar_draft)):
             try:
                 draft = editor(items)
             except (ValueError, TypeError, KeyError, IndexError) as error:
