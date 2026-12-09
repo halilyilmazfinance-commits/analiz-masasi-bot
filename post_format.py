@@ -31,6 +31,11 @@ RULES={
  "Bakır":("bakır|copper","bakır|talep|arz|üretim","Bakır SanayiMetalleri Emtia Sanayi"),
  "Banka hisseleri":("bankacılık|banka hisseleri|bank earnings|bank profits|sendikasyon kredisi","marj|kredi|faiz|kâr|sermaye","Bankacılık BankaHisseleri HisseSenedi Finans"),
 }
+for issuer in ("Garanti BBVA","Akbank","İş Bankası","Yapı Kredi","VakıfBank","Halkbank"):
+    RULES[issuer+" hissesi"]=(re.escape(issuer)+r".*sendikasyon kredisi","kredi|finansman|fonlama|marj", "Bankacılık Sendikasyon Kredi Finansman Borsa")
+
+RULES["ABD tahvil getirisi"]=RULES["ABD tahvilleri"]
+DISPLAY={"XAUUSD":"Ons altın","XAGUSD":"Ons gümüş","DXY":"DXY"}
 EXTRA=(("tedarik|supply chain","TedarikZinciri"),("avrupa birliği|avrupa komisyonu|\\bab\\b|european commission","AvrupaBirliği"),
        ("faiz|interest rate|policy rate","Faiz"),("üretim|production","Üretim"),("enflasyon|inflation","Enflasyon"),
        ("istihdam|employment|payroll","İstihdam"),("yatırım|investment","Yatırım"),("ihracat|export","İhracat"),
@@ -77,7 +82,7 @@ def build(item,x,preferred=()):
             raise FormatError("Ürün veya yön geçersiz")
         signal,channel,pool=RULES[asset]
         # Explicit macro transmission channels, not automatic direction assignments.
-        macro=r"federal reserve|\\bfed\\b|fomc|nonfarm payroll|consumer price index|u\\.s\\. inflation|abd.{0,35}(?:tüfe|enflasyon|istihdam|faiz|tüketici fiyatları)|tarım dışı istihdam|treasury yield"
+        macro=r"federal reserve|\bfed\b|fomc|nonfarm payroll|consumer price index|u\.s\. inflation|abd.{0,35}(?:tüfe|enflasyon|istihdam|faiz|tüketici fiyatları)|tarım dışı istihdam|treasury yield"
         if asset in ("XAUUSD","DXY","EURUSD","GBPUSD","USDJPY","ABD tahvilleri","Nasdaq","S&P 500","Bitcoin"):
             signal += "|"+macro
         if asset in ("Bitcoin","Nasdaq","S&P 500"):
@@ -100,9 +105,9 @@ def build(item,x,preferred=()):
         if direction=="yükseliş" and down and not up or direction=="düşüş" and up and not down:
             # Only reject when the directional verb explicitly names the affected asset,
             # rather than an intermediate variable such as falling yields.
-            if re.search(re.escape(asset)+r"\\s+(?:fiyatı\\s+)?(?:düşebilir|zayıflayabilir|yükselebilir|güçlenebilir)",reason,re.I):
+            if re.search(re.escape(asset)+r"\s+(?:fiyatı\s+)?(?:düşebilir|zayıflayabilir|yükselebilir|güçlenebilir)",reason,re.I):
                 raise FormatError("Ürün yönü ile gerekçe çelişiyor")
-        reasons.append(f"{asset} {DIRECTIONS[direction]} {reason.rstrip('.')}.")
+        reasons.append(f"{DISPLAY.get(asset,asset)} {DIRECTIONS[direction]}  {reason.rstrip('.')}.")
         tags.extend(pool.split())
     if not question.endswith("?") or question.count("?")!=1 or len(question.split())<4 or not roots(question)&roots(data+" "+" ".join(used)):
         raise FormatError("Soru güncel olay veya ürüne özgü olmalı")
@@ -114,7 +119,7 @@ def build(item,x,preferred=()):
     priority={t.lstrip("#"):n for n,t in enumerate(preferred)}
     tags=tags[:1]+sorted(tags[1:],key=lambda t:priority.get(t,len(priority)))
     prefix="★"*x["stars"]+" "+headline
-    short="Olası etki: "+", ".join(r["asset"]+" "+DIRECTIONS[r["direction"]] for r in impacts)
+    short="\n".join(DISPLAY.get(r["asset"],r["asset"])+" "+DIRECTIONS[r["direction"]] for r in impacts)
     actions=x.get("cta","yorum")
     invitation={"dm":"Genel sorular için DM.","takip":"Gelişmeleri takip edin."}.get(actions)
     def fit(lines):
@@ -124,7 +129,7 @@ def build(item,x,preferred=()):
                 body="\n".join(parts)
                 if within_x_limit(body,item["url"]): return (body,count,call)
         return None
-    full=fit("Olası etki: "+"\n".join(reasons))
+    full=fit("\n".join(reasons))
     compact=fit(short+" • Gerekçe görselde.")
     if not full and not compact: raise FormatError("Zorunlu alanlar X sınırına sığmıyor")
     return full,compact

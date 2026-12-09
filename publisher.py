@@ -54,9 +54,19 @@ def publish(s,save,item,x):
     from impact_card import render_card
     from reporting import observed_preferences
     full,compact=build(item,x,observed_preferences(s.get("events",[]),now).get("tags",[]))
+    # A tweet must carry the rationale even when the media preview is collapsed.
+    # Retain the highest-priority impacts that fit, then render that same edition.
+    while not full and len(x["products"])>1:
+        x=dict(x,products=x["products"][:-1])
+        try:
+            full,compact=build(item,x,observed_preferences(s.get("events",[]),now).get("tags",[]))
+        except ValueError:
+            return False
+    if not full:
+        return False
     assets=""
     try:
-        if os.getenv("CLOUDINARY_FREE_TIER")!="true" or False:
+        if os.getenv("CLOUDINARY_FREE_TIER")!="true":
             raise ValueError("Text edition")
         path=render_card(item,x)
         cloud=os.environ["CLOUDINARY_CLOUD_NAME"]
