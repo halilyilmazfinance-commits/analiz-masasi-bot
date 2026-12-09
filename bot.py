@@ -179,7 +179,7 @@ def main():
         if online:
             yield "Gemini", online
             yield "Gemini düzeltme", editorial(s, items, kind, cta, repair="Kaynak, puan, biçim ve yayın koşullarını kontrol et.", allow_local=False)
-        for label, editor in (("Yerel editör", local_item), ("Kapanış editörü", select_close)):
+        for label, editor in (("Yerel editör", local_item), ("Veri editörü", select_close)):
             try:
                 draft = editor(items)
             except (ValueError, TypeError, KeyError, IndexError) as error:
