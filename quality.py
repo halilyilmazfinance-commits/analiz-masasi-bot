@@ -19,7 +19,7 @@ def validate(item,x):
     if not isinstance(x.get("headline"),str) or not x["headline"].strip(): return False
     evidence=item["title"]+" "+item["summary"]
     # Reject numeric claims absent from the supplied primary source.
-    def nums(t): return set(re.findall(r"(?<!\w)\d+(?:[.,]\d+)?",t))
+    def nums(t): return {n.replace(",",".") for n in re.findall(r"(?<!\w)\d+(?:[.,]\d+)?",t)}
     if not nums(" ".join(str(x.get(k,"")) for k in ("headline","text","impact","fact","reference"))).issubset(nums(evidence)): return False
     return True
 def hashtag_policy(text,category,ident,preferred=()):
