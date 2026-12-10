@@ -53,6 +53,10 @@ def scan(s):
                     enrich_release(row)
                     row["enriched"]=previous!=row["summary"]
                 pool[row["id"]] = row
+    from event_desk import cpi_archive
+    official_cpi = cpi_archive(list(pool.values()), NOW)
+    if official_cpi:
+        pool[official_cpi["id"]] = official_cpi
     items=[]
     for i in pool.values():
         changed=revision(i,s.get("events",[]))
@@ -159,6 +163,13 @@ def main():
     from daily_editions import edition, publish_edition
     now=time.time()
     budget=daily_budget(s,now)
+    from event_desk import topic
+    items=scan(s)
+    if any(topic(i)=="cpi" for i in items):
+        news(s,items)
+        if s.get("pending") or s.get("last_submit",0)>=NOW:
+            return
+        items=[]
     engagement=candidate(s,now,budget)
     if engagement:
         if publish_candidate(s,save,engagement,now):
@@ -167,10 +178,13 @@ def main():
         planned=edition(s,now,budget)
         if planned and publish_edition(s,save,planned,now):
             collect_metrics(s,save,now)
-    news(s)
+    if items:
+        news(s,items)
+    else:
+        save(s)
 
 
-def news(s):
+def news(s,items=None):
     from newsroom import plan, score_of, evidence_ok, fresh, DAY
     from publisher import reconcile, publish
     from quality import validate
@@ -186,7 +200,8 @@ def news(s):
         s["last_news_scan"]={"time":NOW,"reasons":sorted(reasons)}
         for reason in reasons: count(s,reason,1,NOW)
         save(s)
-    items=scan(s)
+    if items is None:
+        items=scan(s)
     save(s)
     print("Kaynak:",sum(h["status"]=="ok" for h in s["sources"].values()),"/",len(s["sources"]),"Güncel aday:",len(items))
     if s.get("pending") or not items:
@@ -217,13 +232,15 @@ def news(s):
     by_id = {item["id"]: item for item in items}
 
     def drafts():
-        for release in releases(items,reasons):
+        if reviewed and reviewed.get("story_key")=="cpi":
+            yield "Teyit edilmiş TÜFE",reviewed
+        for release in releases(sorted(items,key=lambda i:topic(i)!="cpi"),reasons):
             yield "Teyit masası",release
         for release in secondary_releases(items,reasons):
             yield "Veri teyidi",release
         for followup in followups(items,s["events"]):
             yield "Piyasa tepkisi",followup
-        if reviewed:
+        if reviewed and reviewed.get('story_key')!='cpi':
             yield "Önceden doğrulanmış haber", reviewed
         online = editorial(s, items, kind, cta, allow_local=False)
         if online:
