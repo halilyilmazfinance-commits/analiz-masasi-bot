@@ -75,7 +75,10 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
         return local_item(items) if allow_local else {}
     all_items = items
     from event_desk import grouped_shortlist
-    items = grouped_shortlist(items)
+    noise=re.compile(r"ilk 11|maçının|maçı canlı|şampiyonlar ligi|konferans ligi|futbolcu",re.I)
+    items = grouped_shortlist([i for i in items if not noise.search(i["title"])])
+    if not items:
+        return {}
     prompt = Path("editorial.txt").read_text(encoding="utf8")
     if repair: prompt+="\nÖnceki taslak reddedildi. Bu hatayı gider: "+repair
     prompt += "\nTercih edilen tür ve çağrı: "+kind+", "+cta+". Uygun değilse haber ve yok kullan."
@@ -253,14 +256,13 @@ def news(s,items=None):
             yield "Teyit masası",release
         for release in secondary_releases(items,reasons):
             yield "Veri teyidi",release
+        from event_desk import growth_releases
+        for release in growth_releases(items,reasons):
+            yield "Büyüme verisi",release
         for followup in followups(items,s["events"]):
             yield "Piyasa tepkisi",followup
         if reviewed and reviewed.get('story_key')!='cpi':
             yield "Önceden doğrulanmış haber", reviewed
-        online = editorial(s, items, kind, cta, allow_local=False)
-        if online:
-            yield "Gemini", online
-            yield "Gemini düzeltme", editorial(s, items, kind, cta, repair="Kaynak, puan, biçim ve yayın koşullarını kontrol et.", allow_local=False)
         for label, editor in (("Yerel editör", local_item), ("Veri editörü", select_close), ("Takvim editörü", calendar_draft)):
             try:
                 draft = editor(items)
@@ -269,6 +271,10 @@ def news(s,items=None):
                 continue
             if draft:
                 yield label, draft
+        online = editorial(s, items, kind, cta, allow_local=False)
+        if online:
+            yield "Gemini", online
+            yield "Gemini düzeltme", editorial(s, items, kind, cta, repair="Kaynak, puan, biçim ve yayın koşullarını kontrol et.", allow_local=False)
 
     for label, draft in drafts():
         if not isinstance(draft, dict):
@@ -328,6 +334,11 @@ def news(s,items=None):
         print("Tüm editörler tamamlandı. Haber için Buffer çağrısı yapılmadı.")
         return
     count(s,"teyitli",1,NOW)
+    if family:
+        slots=[e["stamp"] for e in s.get("calendar",[]) if topic({"title":e["name"]})==family and 0<=item["stamp"]-e["stamp"]<=21600]
+        if slots and (draft.get("story_key")==family or (item.get("primary") and label=="Yerel editör")):
+            x["scheduled_release"]=max(slots)
+            x["story_key"]=release_id(family,max(slots))
     x["score"]=score
     x["interval"]=interval
     if publish(s,save,item,x):
