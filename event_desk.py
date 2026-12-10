@@ -9,7 +9,7 @@ from quality import words
 TOPICS = (
     ("fed", r"\bfed\b|federal reserve|fomc|target range"),
     ("tcmb", r"\btcmb\b|para politikası kurulu"),
-    ("cpi", r"consumer price index|abd.{0,25}(?:tüfe|tüketici fiyat)"),
+    ("cpi", r"consumer price index|abd.{0,60}(?:tüfe|tüketici fiyat|enflasyon)"),
     ("payroll", r"nonfarm payroll|tarım dışı istihdam"),
 )
 CPI = re.compile(r"(?:The )?Consumer Price Index for All Urban Consumers \(CPI-U\) (rose|increased|fell|decreased|declined) (\d+(?:\.\d+)?) percent (?:on a seasonally adjusted basis )?in ([A-Za-z]+)",re.I)
@@ -45,6 +45,9 @@ def make(item, headline, asset, reason, quote, key, category, stars, facts=()):
         else:
             reason=("İstihdam artışı beklentiyi aşarsa faiz indirimleri ötelenebilir; kısa vadeli getiriler yükselebilir." if rising else
                     "Beklenenden zayıf istihdam faiz indirimi beklentisini artırıp kısa vadeli getirileri düşürebilir.")
+    if key=="cpi":
+        direction="belirsiz"
+        reason="Kısa vadeli getirilerin yönü, verinin Fed faiz beklentisini nasıl değiştirdiğine bağlı."
     return dict(id=item["id"], headline=headline, text=headline, kind="haber", cta="yok",
                 series="Veriyi Yorumluyor", category=category, stars=stars,
                 points=[29,23,19,12,9] if stars==3 else [25,22,17,12,8],
@@ -279,3 +282,35 @@ def secondary_releases(items,reasons):
             break
         else:
             reasons.add("İkinci bağımsız kaynak bekleniyor")
+
+def cpi_archive(items, now):
+    """Recover a current BLS release independently of the RSS endpoint."""
+    import calendar
+    import hashlib
+    import html
+    import requests
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    from newsroom import fresh, canonical
+    day = datetime.fromtimestamp(now, ZoneInfo("America/New_York"))
+    stamp = day.replace(hour=8,minute=30,second=0,microsecond=0).timestamp()
+    if not fresh(stamp,now) or not any(topic(i)=="cpi" for i in items):
+        return
+    url = "https://www.bls.gov/news.release/archives/cpi_"+day.strftime("%m%d%Y")+".htm"
+    cached = next((i for i in items if i["url"]==url and i.get("primary") and CPI.search(i["summary"])),None)
+    if cached:
+        return cached
+    try:
+        response=requests.get(url,timeout=6,allow_redirects=False)
+        if response.status_code!=200:
+            return
+        plain=" ".join(html.unescape(re.sub(r"<[^>]+>"," ",response.text)).split())
+        match=CPI.search(plain)
+        previous=day.replace(day=1)-timedelta(days=1)
+        if not match or match[3].lower()!=calendar.month_name[previous.month].lower():
+            return
+        return dict(id=hashlib.sha256(canonical(url).encode()).hexdigest(),source="BLS",owner="BLS",
+                    primary=True,wire="",url=url,stamp=stamp,title="Consumer Price Index – "+previous.strftime("%B %Y"),
+                    summary=plain[match.start():match.start()+1100],enriched=True)
+    except requests.RequestException:
+        return
