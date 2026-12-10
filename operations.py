@@ -29,7 +29,7 @@ def daily_budget(s,now):
 
 def alerts(s,notify,save,now):
     quotas=(("Buffer","calls",1000,30*DAY,(70,80,85,95,100)),
-            ("Cloudinary","uploads",40,30*DAY,(70,85,95,100)))
+            ("Cloudinary","uploads",max(1,s.get("media_meter",{}).get("limit",40)),30*DAY,(70,85,95,100)))
     for name,key,cap,window,levels in quotas:
         used=sum(now-t<window for t in s.get(key,[]))
         level=max((n for n in levels if used*100>=n*cap),default=0)
@@ -62,7 +62,7 @@ def calendar_entries(raw,now):
     return sorted(upcoming,key=lambda e:e["stamp"])
 
 
-def update_calendar(s,now):
+def update_bls_calendar(s,now):
     import requests
     if now<s.get("calendar_after",0):
         return
@@ -92,3 +92,61 @@ def count(s,key,amount,now):
     row[key]=row.get(key,0)+amount
     if len(stats)>95:
         del stats[min(stats)]
+
+def weekly_entries(rows,now):
+    rules=[
+        ("USD",r"(?:core )?cpi (?:m/m|y/y)","Consumer Price Index"),
+        ("USD",r"non-farm employment change","Employment Situation"),
+        ("USD",r"federal funds rate|fomc statement","FOMC statement"),
+        ("USD",r"(?:core )?pce price index (?:m/m|y/y)","Personal Consumption Expenditures"),
+        ("USD",r"(?:advance|prelim|final) gdp q/q","Gross Domestic Product"),
+        ("EUR",r"main refinancing rate|monetary policy statement","ECB policy decision"),
+        ("GBP",r"official bank rate","Bank of England policy decision")]
+    entries={}
+    for row in rows:
+        if not isinstance(row,dict): continue
+        for currency,pattern,name in rules:
+            if row.get("country")!=currency or not re.fullmatch(pattern,str(row.get("title","")).strip(),re.I):
+                continue
+            try:
+                date=datetime.fromisoformat(row["date"])
+                if date.tzinfo is None: continue
+                stamp=date.timestamp()
+            except (ValueError,KeyError,TypeError): continue
+            if now-21600<=stamp<now+7*DAY:
+                entries[name,stamp]={"name":name,"stamp":stamp}
+    return list(entries.values())
+
+
+def update_calendar(s,now):
+    import requests
+    if "calendar_cache" not in s:
+        s["calendar_cache"]={"BLS":s.get("calendar",[])}
+    cache=s["calendar_cache"]
+    if now>=s.get("calendar_after",0):
+        update_bls_calendar(s,now)
+        if s.get("calendar_status")=="ok":
+            cache["BLS"]=s["calendar"]
+        s["bls_calendar_status"]=s.get("calendar_status")
+    if now>=s.get("weekly_after",0):
+        try:
+            response=requests.get("https://nfs.faireconomy.media/ff_calendar_thisweek.json",timeout=8)
+            response.raise_for_status()
+            rows=response.json()
+            if not isinstance(rows,list) or not rows: raise ValueError("empty calendar")
+            cache["Fair Economy"]=weekly_entries(rows,now)
+            s["weekly_status"]="ok"
+            s["weekly_after"]=now+4*3600
+        except (requests.RequestException,ValueError):
+            s["weekly_status"]="erişilemedi"
+            s["weekly_after"]=now+3600
+    from event_desk import topic
+    merged={}
+    for source in ("Fair Economy","BLS"):
+        for entry in cache.get(source,[]):
+            t=entry["stamp"]
+            if now-21600<=t<now+7*DAY:
+                family=topic({"title":entry["name"]}) or entry["name"]
+                merged[family,datetime.fromtimestamp(t,timezone.utc).date()]=entry
+    s["calendar"]=sorted(merged.values(),key=lambda x:x["stamp"])
+    s["calendar_status"]="ok" if merged else "güncel kayıt yok"

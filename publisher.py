@@ -75,7 +75,9 @@ def publish(s,save,item,x):
         ts=str(int(now))
         pid="analiz-masasi/"+item["id"]
         sig=hashlib.sha1(("public_id="+pid+"&timestamp="+ts+secret).encode()).hexdigest()
-        if not reserve(s,save,"uploads",[(30*DAY,40)]):
+        from media_budget import upload_limit
+        limit=upload_limit(s,now)
+        if not limit or not reserve(s,save,"uploads",[(30*DAY,limit)]):
             raise ValueError("Media budget")
         with open(path,"rb") as f:
             r=requests.post("https://api.cloudinary.com/v1_1/"+cloud+"/image/upload",data={"public_id":pid,"timestamp":ts,"api_key":key,"signature":sig},files={"file":f},timeout=35)
@@ -103,6 +105,8 @@ def publish(s,save,item,x):
     from event_desk import card_facts
     record["facts"]=card_facts(item,x)
     record.update(story_key=x.get("story_key"),confirmed_at=x.get("confirmed_at"),followup=bool(x.get("followup")))
+    if x.get("scheduled_release"):
+        record["scheduled_release"]=x["scheduled_release"]
     if item.get("prior"):
         record.update(prior=item["prior"],revision=item["revision"])
     return submit(s,save,item["id"],text,assets,c,record,critical)
@@ -140,6 +144,8 @@ def confirm(s,post,save):
     pending=s["pending"]
     record=pending.get("record",{})
     if record:
+        if record.get("scheduled_release"):
+            record["release_to_x_seconds"]=round(stamp-record["scheduled_release"])
         s.setdefault("events",[]).append(dict(record,time=stamp,post_id=post["id"],link=link))
     s.setdefault("seen",{})[pending["event"]]=stamp
     if not pending.get("post_id"):

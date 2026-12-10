@@ -286,3 +286,25 @@ def secondary_releases(items,reasons):
             break
         else:
             reasons.add("İkinci bağımsız kaynak bekleniyor")
+
+def growth_releases(items,reasons):
+    """Build a local GDP desk from comparable Turkish releases, with original quotes."""
+    pattern=re.compile(r"ABD ekonomisi[,]?\s+(?:yılın\s+)?(ilk|birinci|ikinci|üçüncü|dördüncü|son)\s+çeyre(?:kte|ğinde)\s+(yıllıklandırılmış(?: bazda)?\s+)?yüzde\s+(\d+(?:[.,]\d+)?)\s+(büyüdü|daraldı)\b",re.I)
+    groups=defaultdict(list)
+    for row in items:
+        for sentence in re.split(r"(?<=[.!?])\s+",row["title"]+". "+row["summary"]):
+            m=pattern.search(sentence)
+            if m and not re.search(r"tahmin|öngör|bekleniyor|[?]",sentence,re.I):
+                groups[m[1].lower(),bool(m[2]),m[3].replace(",","."),m[4].lower()].append((row,m[0]))
+                break
+    for signature,rows in groups.items():
+        if any(key[:2]==signature[:2] and key!=signature for key in groups):
+            reasons.add("Kaynak rakamları uyuşmuyor")
+            continue
+        refs=[dict(id=row["id"],quote=q) for row,q in rows]
+        for row,q in rows:
+            if not evidence_ok(row,items,refs): continue
+            x=make(row,q,"ABD tahvil getirisi","Büyümenin faiz beklentisini değiştirmesi, verinin beklentiden sapmasına bağlı.",q,"gdp","macro",3)
+            x["evidence"]=refs
+            yield x
+            break
