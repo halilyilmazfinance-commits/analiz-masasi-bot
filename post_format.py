@@ -73,7 +73,7 @@ def build(item,x,preferred=()):
     tags=["AnalizMasası"]
     used=set()
     reasons=[]
-    numbers=lambda t:set(re.findall(r"\d+(?:[.,]\d+)?",t))
+    numbers=lambda t:{n.replace(",",".") for n in re.findall(r"\d+(?:[.,]\d+)?",t)}
     for row in impacts:
         if not isinstance(row,dict): raise FormatError("Ürün alanı geçersiz")
         asset=row.get("asset")

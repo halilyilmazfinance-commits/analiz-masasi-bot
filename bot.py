@@ -53,10 +53,9 @@ def scan(s):
                     enrich_release(row)
                     row["enriched"]=previous!=row["summary"]
                 pool[row["id"]] = row
-    from event_desk import cpi_archive
-    official_cpi = cpi_archive(list(pool.values()), NOW)
-    if official_cpi:
-        pool[official_cpi["id"]] = official_cpi
+    from release_monitor import check
+    for bulletin in check(s,list(pool.values()),NOW):
+        pool[bulletin["id"]]=bulletin
     items=[]
     for i in pool.values():
         changed=revision(i,s.get("events",[]))
@@ -165,11 +164,27 @@ def main():
     budget=daily_budget(s,now)
     from event_desk import topic
     items=scan(s)
-    if any(topic(i)=="cpi" for i in items):
-        news(s,items)
+    from release_monitor import expected
+    critical=[i for i in items if topic(i) and (i.get("primary") or re.search(r"açıklandı|artırdı|indirdi|sabit tuttu|arttı|azaldı|düştü|yükseldi|geriledi|aştı|beklentinin|beklentilerin|released",i["title"],re.I))]
+    if critical:
+        families={topic(i) for i in critical}
+        critical=[i for i in items if topic(i) in families]
+        news(s,critical)
         if s.get("pending") or s.get("last_submit",0)>=NOW:
             return
-        items=[]
+        remaining={i["id"] for i in critical}
+        items=[i for i in items if i["id"] not in remaining]
+    due=expected(s.get("calendar",[]),NOW)-{""}
+    for family in due:
+        slot=max(e["stamp"] for e in s["calendar"] if topic({"title":e["name"]})==family and e["stamp"]<=NOW)
+        if not any(e.get("story_key","")==family+":"+datetime.fromtimestamp(slot,ZoneInfo("UTC")).strftime("%Y-%m-%d") for e in s["events"]):
+            lag=NOW-slot
+            if lag>=1800 and s.setdefault("missed_release_alert",{}).get(family)!=slot:
+                if notify("Analiz Masası • "+family.upper()+" açıklaması bekleniyor. Resmî kaynak ve bağımsız teyit kontrol edilmeli."):
+                    s["missed_release_alert"][family]=slot
+            if lag<3600:
+                save(s)
+                return
     engagement=candidate(s,now,budget)
     if engagement:
         if publish_candidate(s,save,engagement,now):
@@ -261,7 +276,8 @@ def news(s,items=None):
         item = by_id.get(draft.get("id")) if isinstance(draft.get("id"), str) else None
         if not item or not fresh(item["stamp"], time.time()):
             continue
-        x = draft.copy()
+        from turkish_copy import edited
+        x = edited(draft)
         key=x.get("story_key")
         family=topic(item)
         if not key and family and any(e.get("story_key")==release_id(family,item["stamp"]) for e in s["events"]):

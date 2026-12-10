@@ -7,10 +7,14 @@ from offline import official_draft, MONTHS
 from quality import words
 
 TOPICS = (
-    ("fed", r"\bfed\b|federal reserve|fomc|target range"),
-    ("tcmb", r"\btcmb\b|para politikası kurulu"),
     ("cpi", r"consumer price index|abd.{0,60}(?:tüfe|tüketici fiyat|enflasyon)"),
-    ("payroll", r"nonfarm payroll|tarım dışı istihdam"),
+    ("fed", r"\bfed\b|federal reserve|fomc|target range"),
+    ("ecb", r"\becb\b|avrupa merkez bankası|european central bank"),
+    ("boe", r"bank of england|ingiltere merkez bankası"),
+    ("pce", r"personal consumption expenditures|kişisel tüketim harcamaları|\bpce\b"),
+    ("gdp", r"gross domestic product|abd.{0,35}(?:büyüme|gsyh)"),
+    ("tcmb", r"\btcmb\b|para politikası kurulu"),
+    ("payroll", r"employment situation|nonfarm payroll|tarım dışı istihdam"),
 )
 CPI = re.compile(r"(?:The )?Consumer Price Index for All Urban Consumers \(CPI-U\) (rose|increased|fell|decreased|declined) (\d+(?:\.\d+)?) percent (?:on a seasonally adjusted basis )?in ([A-Za-z]+)",re.I)
 TCMB = re.compile(r"(?:politika faizi olan )?bir hafta vadeli repo ihale (?:faiz oran[ıi](?:n[ıi]n?)?|oran[ıi](?:n[ıi]n?)?)\s+yüzde\s+([\d.,]+)(?:[’']?(?:ten|tan|den|dan)\s+yüzde\s+([\d.,]+)[’']?(?:e|a|ye|ya)\s+(indirilmesine|yükseltilmesine)|\s+(?:düzeyinde|seviyesinde)\s+sabit tutulmasına)",re.I)
@@ -223,7 +227,7 @@ def followups(items, events):
         m=REACTION.fullmatch(row["title"].strip())
         if not m: continue
         event=keys[m["event"].lower()]
-        initial=next((e for e in reversed(events) if e.get("story_key","").startswith(event+":")
+        initial=next((e for e in reversed(events) if (e.get("story_key") or "").startswith(event+":")
                       and not e.get("followup") and 0<=row["stamp"]-e["time"]<=21600),None)
         if not initial: continue
         groups[(initial["story_key"],m["asset"].lower(),m["value"],m["move"].lower())].append((row,m))
@@ -282,35 +286,3 @@ def secondary_releases(items,reasons):
             break
         else:
             reasons.add("İkinci bağımsız kaynak bekleniyor")
-
-def cpi_archive(items, now):
-    """Recover a current BLS release independently of the RSS endpoint."""
-    import calendar
-    import hashlib
-    import html
-    import requests
-    from datetime import timedelta
-    from zoneinfo import ZoneInfo
-    from newsroom import fresh, canonical
-    day = datetime.fromtimestamp(now, ZoneInfo("America/New_York"))
-    stamp = day.replace(hour=8,minute=30,second=0,microsecond=0).timestamp()
-    if not fresh(stamp,now) or not any(topic(i)=="cpi" for i in items):
-        return
-    url = "https://www.bls.gov/news.release/archives/cpi_"+day.strftime("%m%d%Y")+".htm"
-    cached = next((i for i in items if i["url"]==url and i.get("primary") and CPI.search(i["summary"])),None)
-    if cached:
-        return cached
-    try:
-        response=requests.get(url,timeout=6,allow_redirects=False)
-        if response.status_code!=200:
-            return
-        plain=" ".join(html.unescape(re.sub(r"<[^>]+>"," ",response.text)).split())
-        match=CPI.search(plain)
-        previous=day.replace(day=1)-timedelta(days=1)
-        if not match or match[3].lower()!=calendar.month_name[previous.month].lower():
-            return
-        return dict(id=hashlib.sha256(canonical(url).encode()).hexdigest(),source="BLS",owner="BLS",
-                    primary=True,wire="",url=url,stamp=stamp,title="Consumer Price Index – "+previous.strftime("%B %Y"),
-                    summary=plain[match.start():match.start()+1100],enriched=True)
-    except requests.RequestException:
-        return

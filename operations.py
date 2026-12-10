@@ -57,7 +57,7 @@ def calendar_entries(raw,now):
         if start[1] and start[1] not in ("America/New_York","US/Eastern","Eastern Standard Time"):
             continue
         stamp=datetime.strptime(start[2],"%Y%m%dT%H%M%S").replace(tzinfo=zone).timestamp()
-        if now<=stamp<now+7*DAY:
+        if now-21600<=stamp<now+7*DAY:
             upcoming.append({"name":title[1].strip()[:120],"stamp":stamp})
     return sorted(upcoming,key=lambda e:e["stamp"])
 
@@ -68,13 +68,21 @@ def update_calendar(s,now):
         return
     s["calendar_after"]=now+DAY
     try:
-        r=requests.get("https://www.bls.gov/schedule/news_release/bls.ics",timeout=8)
-        r.raise_for_status()
-        if "BEGIN:VCALENDAR" not in r.text: raise ValueError("calendar")
+        for host in ("www.bls.gov","blsmon1.bls.gov"):
+            try:
+                r=requests.get("https://"+host+"/schedule/news_release/bls.ics",timeout=6)
+                r.raise_for_status()
+                if "BEGIN:VCALENDAR" in r.text:
+                    break
+            except requests.RequestException:
+                continue
+        else:
+            raise ValueError("calendar")
         s["calendar"]=calendar_entries(r.text,now)
         s["calendar_status"]="ok"
     except (requests.RequestException,ValueError):
         s["calendar_status"]="erişilemedi"
+        s["calendar_after"]=now+3600
 
 
 def count(s,key,amount,now):
