@@ -16,7 +16,7 @@ def font(size, style):
     return ImageFont.truetype(names[style] + ".ttf", size)
 
 
-def typeset(draw, text, box, start, minimum, style, color, center=False):
+def typeset(draw, text, box, start, minimum, style, color, center=False, measure_only=False):
     left, top, right, bottom = box
     for size in range(start, minimum - 1, -1):
         face = font(size, style)
@@ -30,6 +30,8 @@ def typeset(draw, text, box, start, minimum, style, color, center=False):
         height = step * len(lines)
         if height > bottom-top or any(draw.textlength(line,font=face)>right-left for line in lines):
             continue
+        if measure_only:
+            return
         y = top + (bottom-top-height)//2 if center else top
         for line in lines:
             draw.text((left,y),line,font=face,fill=color,anchor="lt")
@@ -95,8 +97,22 @@ def render_card(item,x,path="news.png"):
     d.rectangle((52,535,196,546),fill="#D8AF6C")
     d.text((57,573),"Piyasa etkisi",font=font(49,"display"),fill=ink,anchor="lt")
     d.text((1538,593),"KOŞULLU GÖRÜNÜM",font=font(20,"bold"),fill=muted,anchor="rt")
-    top=657
-    step=421//len(products)
+    # Use the verified story summary to put the analyst's interpretation in context.
+    summary = " ".join(str(x.get("text") or "").split())
+    first_sentence = re.split(r"(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ])", summary, maxsplit=1)[0]
+    top = 657
+    if first_sentence and first_sentence.rstrip(".").casefold() != x["headline"].rstrip(".").casefold():
+        try:
+            typeset(d,first_sentence,(259,471,1539,535),26,20,"regular",paper,True,measure_only=True)
+        except FormatError:
+            pass
+        else:
+            # The solid band keeps factual copy legible across every photograph.
+            d.rectangle((0,461,1599,543),fill=ink)
+            d.rectangle((57,480,63,521),fill=gold)
+            d.text((83,490),"HABER ÖZETİ",font=font(22,"bold"),fill=gold,anchor="lt")
+            typeset(d,first_sentence,(259,471,1539,535),26,20,"regular",paper,True)
+    step=(1078-top)//len(products)
     for index,product in enumerate(products):
         y=top+step*index
         d.line((57,y,1540,y),fill="#B2B9B3",width=2)
@@ -105,13 +121,19 @@ def render_card(item,x,path="news.png"):
         arrow={"yükseliş":"↑","düşüş":"↓","belirsiz":"↔"}[direction]
         label={"yükseliş":"Yukarı eğilim","düşüş":"Aşağı eğilim","belirsiz":"Yön belirsiz"}[direction]
         mid=y+step//2
-        d.ellipse((59,mid-36,131,mid+36),fill=color)
-        d.text((95,mid-1),arrow,font=font(41,"bold"),fill="white",anchor="mm")
+        panel = {"yükseliş":"#E0EEE6","düşüş":"#F4E5E0","belirsiz":"#EFE6D4"}[direction]
+        d.rounded_rectangle((57,y+8,657,y+step-8),radius=18,fill=panel)
+        d.ellipse((74,mid-36,146,mid+36),fill=color)
+        d.text((110,mid-1),arrow,font=font(41,"bold"),fill="white",anchor="mm")
         asset=DISPLAY.get(product["asset"],product["asset"])
-        typeset(d,asset,(154,mid-58,655,mid+15),48,25,"bold",ink,True)
-        d.text((155,mid+21),label,font=font(24,"bold"),fill=color,anchor="lt")
+        typeset(d,asset,(166,mid-58,636,mid+15),48,25,"bold",ink,True)
+        d.text((167,mid+21),label,font=font(24,"bold"),fill=color,anchor="lt")
         d.line((678,y+17,678,y+step-16),fill="#BDC4BF",width=2)
-        typeset(d,product["reason"],(718,y+12,1535,y+step-10),44 if len(products)==1 else 32,20,"regular",ink,True)
+        explanation_top = y + 12
+        if len(products)==1:
+            explanation_top = y + 98
+            d.text((718,y+54),"FİYATLAMAYI NE BELİRLER?",font=font(24,"bold"),fill=color,anchor="lt")
+        typeset(d,product["reason"],(718,explanation_top,1535,y+step-10),44 if len(products)==1 else 32,20,"regular",ink,True)
     d.rectangle((0,1102,1599,1199),fill=ink)
     d.rectangle((58,1133,65,1170),fill=gold)
     typeset(d,x["question"],(92,1112,1533,1190),31,22,"bold",paper,True)
