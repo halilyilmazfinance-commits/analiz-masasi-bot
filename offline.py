@@ -70,7 +70,7 @@ STOCKS = re.compile(
     r"(arttı|azaldı|düştü|yükseldi)[.!]?$", re.I)
 
 
-def local_item(items):
+def local_drafts(items):
     from newsroom import evidence_ok, score_of
     from post_format import build, FormatError
     from quality import validate
@@ -121,5 +121,9 @@ def local_item(items):
             build(item,draft)
         except FormatError:
             continue
-        return draft
-    return {}
+        yield draft
+
+
+def local_item(items):
+    return next(local_drafts(items), {})
+

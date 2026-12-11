@@ -9,7 +9,7 @@ RULES={
  "XAUUSD":("altın|gold|bullion|real yield|reel faiz","altın|ons|getiri|faiz|dolar|talep","Altın OnsAltın XAUUSD DeğerliMetaller Emtia"),
  "XAGUSD":("gümüş|silver","gümüş|sanayi|talep|arz","Gümüş XAGUSD DeğerliMetaller Emtia"),
  "EURUSD":("euro area|eurozone|key ecb interest rates|ecb|avrupa merkez bankası|euro/dolar|eurusd|avro bölgesi","avro|euro|faiz|dolar|getiri|politika","EURUSD Euro Döviz Forex"),
- "GBPUSD":("bank of england|bank rate|sterlin|pound sterling|gbpusd","sterlin|faiz|getiri|dolar","GBPUSD Sterlin Döviz Forex"),
+ "GBPUSD":("ingiltere merkez bankası|bank of england|bank rate|sterlin|pound sterling|gbpusd","sterlin|faiz|getiri|dolar","GBPUSD Sterlin Döviz Forex"),
  "USDJPY":("bank of japan|boj|japon yeni|usd.?jpy","yen|faiz|japon|getiri","USDJPY JaponYeni Döviz Forex"),
  "USDTRY":("cari işlemler|cumhurbaşkanı|erdoğan|hazine ve maliye bakanı|mehmet şimşek|tcmb başkanı|merkez bankası başkanı|fatih karahan|bir hafta vadeli repo ihale|tcmb|türk lirası|lira kuru|dolar/tl|usdtry|asgari ücret tespit komisyonu","lira|dolar|kur|faiz","USDTRY DolarTL TürkLirası Döviz"),
  "EURTRY":("euro/tl|avro/tl|eurtry|türk lirası","lira|euro|avro|kur","EURTRY EuroTL TürkLirası Döviz"),
@@ -134,3 +134,4 @@ def build(item,x,preferred=()):
     compact=fit(short+" • Gerekçe görselde.")
     if not full and not compact: raise FormatError("Zorunlu alanlar X sınırına sığmıyor")
     return full,compact
+
