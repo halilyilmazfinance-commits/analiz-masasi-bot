@@ -246,7 +246,7 @@ def news(s,items=None):
     from engagement import today_questions
     reserved=max(0,2-len(today_questions(s,NOW)))
     if today>=12-reserved or len(recent)>=360-reserved or NOW-last<900:
-        finish("Yayın kotası veya asgari bekleme süresi")
+        finish("Günlük yayın kotası" if today>=12-reserved else "Aylık yayın kotası" if len(recent)>=360-reserved else "Asgari yayın aralığı")
         return
     kind,cta=plan(s["events"],NOW,optimize(s["events"],NOW))
     # A repo-reviewed bilingual story must still match the current source and time window.
@@ -256,39 +256,31 @@ def news(s,items=None):
         if match and fresh(datetime.fromisoformat(record["checked_at"]).timestamp(),NOW):
             reviewed=dict(record,id=match["id"],evidence=[{"id":match["id"],"quote":match["title"]},{"id":record["other_url"],"quote":""}])
             break
-    from offline import local_item
-    from close_editor import select_close
     from market_selection import calendar_draft
     from post_format import build, FormatError
     from operations import count
     by_id = {item["id"]: item for item in items}
 
+    s["local_editor_status"] = {}
+
     def drafts():
+        from local_editors import guarded
         from balance_editor import drafts as balance_drafts
-        yield from (("Dış denge editörü",x) for x in balance_drafts(items))
+        yield from guarded("Dış denge editörü", lambda: balance_drafts(items), s["local_editor_status"])
         from turkey_policy import drafts as policy_drafts
-        yield from (("Türkiye politika masası",x) for x in policy_drafts(items))
+        yield from guarded("Türkiye politika masası", lambda: policy_drafts(items), s["local_editor_status"])
         if reviewed and reviewed.get("story_key")=="cpi":
             yield "Teyit edilmiş TÜFE",reviewed
-        for release in releases(sorted(items,key=lambda i:topic(i)!="cpi"),reasons):
-            yield "Teyit masası",release
-        for release in secondary_releases(items,reasons):
-            yield "Veri teyidi",release
+        yield from guarded("Teyit masası", lambda: releases(sorted(items,key=lambda i:topic(i)!="cpi"),reasons), s["local_editor_status"])
+        yield from guarded("Veri teyidi", lambda: secondary_releases(items,reasons), s["local_editor_status"])
         from event_desk import growth_releases
-        for release in growth_releases(items,reasons):
-            yield "Büyüme verisi",release
-        for followup in followups(items,s["events"]):
-            yield "Piyasa tepkisi",followup
+        yield from guarded("Büyüme verisi", lambda: growth_releases(items,reasons), s["local_editor_status"])
+        yield from guarded("Piyasa tepkisi", lambda: followups(items,s["events"]), s["local_editor_status"])
         if reviewed and reviewed.get('story_key')!='cpi':
             yield "Önceden doğrulanmış haber", reviewed
-        for label, editor in (("Yerel editör", local_item), ("Veri editörü", select_close), ("Takvim editörü", calendar_draft)):
-            try:
-                draft = editor(items)
-            except (ValueError, TypeError, KeyError, IndexError) as error:
-                print(label, type(error).__name__)
-                continue
-            if draft:
-                yield label, draft
+        from local_editors import drafts as local_drafts, guarded
+        yield from local_drafts(items, s["local_editor_status"])
+        yield from guarded("Takvim editörü", lambda: filter(None, [calendar_draft(items)]), s["local_editor_status"])
         online = editorial(s, items, kind, cta, allow_local=False)
         if online:
             yield "Gemini", online
@@ -302,7 +294,11 @@ def news(s,items=None):
             continue
         from turkish_copy import edited
         from editorial_assurance import enrich, audit
-        x = edited(enrich(item,draft))
+        try:
+            x = edited(enrich(item,draft))
+        except (ValueError, TypeError, KeyError, IndexError, AttributeError):
+            reasons.add("Taslak biçimi geçersiz")
+            continue
         key=x.get("story_key")
         family=topic(item)
         if not key and family and any(e.get("story_key")==release_id(family,item["stamp"]) for e in s["events"]):
@@ -338,7 +334,7 @@ def news(s,items=None):
         if today>=max(0,daily_budget(s,NOW)-reserved):
             reasons.add("Günlük yayın bütçesi")
             continue
-        if NOW-last<interval or (today>=9-reserved and score<90):
+        if NOW-last<interval:
             reasons.add("Yayın aralığı")
             continue
         x["story_key"]=key
@@ -380,3 +376,4 @@ if __name__=="__main__":
         print("Bot stopped:",type(e).__name__, str(e) if isinstance(e,RuntimeError) else "Details withheld to protect credentials")
         send_admin("Analiz Masası hata: "+type(e).__name__+" "+(str(e) if isinstance(e,RuntimeError) else "")+"; GitHub Actions kontrol edilmeli.")
         raise SystemExit(1)
+

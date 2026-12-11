@@ -74,10 +74,10 @@ def close_candidates(items):
             yield row, refs, asset, category, reason, headline, quote
 
 
-def select_close(items):
+def close_drafts(items):
     from itertools import chain
     owners = {r["id"]: r["owner"] for r in items}
-    best, best_rank = {}, ()
+    ranked = []
     for row, refs, asset, category, reason, headline, quote in chain(close_candidates(items), measured_candidates(items)):
         if not evidence_ok(row, items, refs):
             continue
@@ -93,7 +93,11 @@ def select_close(items):
         except FormatError:
             continue
         rank = (len({owners[ref["id"]] for ref in refs}), row.get("primary", False), row["stamp"])
-        if rank > best_rank:
-            best, best_rank = draft, rank
-    print("Veri editörü:", len(items), "aday tarandı;", "seçim yapıldı" if best else "teyitli seçim yok")
-    return best
+        ranked.append((rank, draft))
+    for _, draft in sorted(ranked, key=lambda pair: pair[0], reverse=True):
+        yield draft
+
+
+def select_close(items):
+    return next(close_drafts(items), {})
+
