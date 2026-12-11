@@ -197,6 +197,11 @@ def main():
             if lag<3600:
                 save(s)
                 return
+    if items:
+        news(s,items)
+        items=[]
+        if s.get("pending") or s.get("last_submit",0)>=NOW:
+            return
     engagement=candidate(s,now,budget)
     if engagement:
         if publish_candidate(s,save,engagement,now):
