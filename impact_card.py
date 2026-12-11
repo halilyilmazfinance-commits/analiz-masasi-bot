@@ -78,6 +78,8 @@ def render_card(item,x,path="news.png"):
     label = THEMES.get(x.get("category"),THEMES["macro"])[0]
     d.line((58,119,101,119),fill=gold,width=4)
     d.text((118,106),label,font=font(24,"bold"),fill=gold,anchor="lt")
+    from editorial_assurance import audit
+    audit(item,x)
     from event_desk import card_facts
     facts=card_facts(item,x)
     if facts:
@@ -85,7 +87,7 @@ def render_card(item,x,path="news.png"):
         width=865//len(facts)
         for index,(name,value) in enumerate(facts):
             left=58+index*width
-            d.line((left,329,left+width-20,329),fill=gold,width=2)
+            d.rounded_rectangle((left-5,327,left+width-12,415),radius=12,fill=ink,outline=gold,width=2)
             typeset(d,name,(left,339,left+width-16,370),20,15,"bold",gold)
             typeset(d,value,(left,371,left+width-16,412),30,16,"bold",paper)
     else:
@@ -95,7 +97,7 @@ def render_card(item,x,path="news.png"):
     products=x["products"]
     d.rectangle((0,544,1599,1102),fill="#F3F1E9")
     d.rectangle((52,535,196,546),fill="#D8AF6C")
-    d.text((57,573),"Piyasa etkisi",font=font(49,"display"),fill=ink,anchor="lt")
+    d.text((57,573),{"centralbank":"Kararın piyasa etkisi","equities":"Şirket ve değerleme","impact":"Veri sonrası tepki","turkey":"Türkiye piyasa etkisi"}.get(x.get("category"),"Piyasa etkisi"),font=font(49,"display"),fill=ink,anchor="lt")
     d.text((1538,593),"KOŞULLU GÖRÜNÜM",font=font(20,"bold"),fill=muted,anchor="rt")
     # Use the verified story summary to put the analyst's interpretation in context.
     summary = " ".join(str(x.get("text") or "").split())

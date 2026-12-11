@@ -64,3 +64,20 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python bot.py
+
+      - name: Build coverage and weekly report
+        if: always()
+        run: |
+          python - <<'PY'
+          import json,time
+          from editorial_assurance import write_reports
+          write_reports(json.load(open("state.json",encoding="utf8")),time.time())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-and-weekly-report
+          path: |
+            coverage.html
+            weekly-report.md
+          retention-days: 14

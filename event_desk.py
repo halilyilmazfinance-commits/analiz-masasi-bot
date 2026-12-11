@@ -23,6 +23,8 @@ LOAN = re.compile(r"(?P<company>Garanti BBVA|Akbank|İş Bankası|Yapı Kredi|Va
 
 
 def topic(item):
+    from turkey_policy import important
+    if important(item): return "turkey-policy"
     title = item["title"]
     for key, pattern in TOPICS:
         if re.search(pattern,title,re.I):
@@ -224,7 +226,7 @@ def followups(items, events):
             "eurusd":("EURUSD","Euro tepkisinin sürmesi faiz beklentisine bağlı.")}
     groups=defaultdict(list)
     for row in items:
-        m=REACTION.fullmatch(row["title"].strip())
+        m=next((REACTION.fullmatch(sentence.strip()) for sentence in re.split(r"(?<=[.!?])\s+",row["title"]+". "+row["summary"]) if REACTION.fullmatch(sentence.strip())),None)
         if not m: continue
         event=keys[m["event"].lower()]
         initial=next((e for e in reversed(events) if (e.get("story_key") or "").startswith(event+":")
@@ -237,6 +239,7 @@ def followups(items, events):
             if evidence_ok(row,items,refs):
                 symbol,reason=assets[asset]
                 x=make(row,m[0],symbol,reason,m[0],key+":reaction:"+symbol,"impact",2,[("Gözlenen hareket",value+"%")])
+                x["products"][0]["direction"]="yükseliş" if move in ("yükseldi","arttı") else "düşüş"
                 x.update(followup=True,evidence=refs)
                 yield x
                 break
