@@ -27,6 +27,7 @@ def audit(item,draft):
     return draft
 
 def enrich(item,draft):
+    data=item["title"]+" "+item["summary"]
     x=dict(draft)
     rows=comparison(item)
     if not rows:

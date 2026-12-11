@@ -226,7 +226,7 @@ def followups(items, events):
             "eurusd":("EURUSD","Euro tepkisinin sürmesi faiz beklentisine bağlı.")}
     groups=defaultdict(list)
     for row in items:
-        m=next((REACTION.fullmatch(sentence.strip()) for sentence in re.split(r"(?<=[.!?])\s+",row["title"]+". "+row["summary"]) if REACTION.fullmatch(sentence.strip())),None)
+        m=next((REACTION.fullmatch(sentence.strip()) for sentence in re.split(r"(?<=[.!?])\s+",row["title"].rstrip(".")+". "+row["summary"]) if REACTION.fullmatch(sentence.strip())),None)
         if not m: continue
         event=keys[m["event"].lower()]
         initial=next((e for e in reversed(events) if (e.get("story_key") or "").startswith(event+":")

@@ -7,7 +7,7 @@ SPEAKER=re.compile(r"cumhurbaşkanı|erdoğan|hazine ve maliye bakanı|mehmet ş
 POLICY=re.compile(r"politika faizi|faiz indir|faiz artır|enflasyon hedef|enflasyon tahmin|sıkı para|parasal sıkı|rezerv|vergi|bütçe|mali disiplin|kredi büyüme|kur korumalı",re.I)
 
 def important(item):
-    return bool(SPEAKER.search(item["title"]+" "+item["summary"]) and POLICY.search(item["title"]))
+    return bool(SPEAKER.search(item["title"]+" "+item.get("summary","")) and POLICY.search(item["title"]))
 
 def drafts(items):
     for row in items:
