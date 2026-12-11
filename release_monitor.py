@@ -27,14 +27,15 @@ def check(state, items, now, get=None):
         return []
     due = expected(state.get("calendar", []), now)
     monitors = state.setdefault("release_monitor", {})
-    found = []
+    from tcmb_watch import check as tcmb_check
+    found = tcmb_check(state,items,now,get)
     for key, (slug, title, pattern) in SERIES.items():
         at = day.replace(hour=14 if key=="fed" else 8, minute=0 if key=="fed" else 30,second=0,microsecond=0).timestamp()
         if not fresh(at, now):
             continue
         date = day.strftime("%Y-%m-%d")
         prior = monitors.get(key, {})
-        if any(e.get("story_key")==key+":"+date for e in state.get("events",[])):
+        if any(e.get("story_key")==key+":"+date and e.get("link") for e in state.get("events",[])):
             monitors[key] = {"date":date,"status":"yayımlandı"}
             continue
         if prior.get("date")==date and now<prior.get("retry",0):
@@ -71,3 +72,4 @@ def check(state, items, now, get=None):
                 status="bağlantı hatası"
         monitors[key]={"date":date,"status":status,"retry":now+(900 if key in due or any(topic(i)==key for i in items) else 1800)}
     return found
+

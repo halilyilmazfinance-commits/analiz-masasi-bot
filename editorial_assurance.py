@@ -51,27 +51,14 @@ def enrich(item,draft):
     return x
 
 def update(state,now):
-    from event_desk import topic,release_id
-    ledger=state.setdefault("release_ledger",{})
-    pending=state.get("pending") or {}
-    for entry in state.get("calendar",[]):
-        family=topic({"title":entry["name"]})
-        if not family: continue
-        key=release_id(family,entry["stamp"])
-        event=next((e for e in state.get("events",[]) if e.get("story_key")==key and e.get("link")),None)
-        candidates=[i for i in state.get("queue",[]) if topic(i)==family and entry["stamp"]<=i["stamp"]<=entry["stamp"]+21600]
-        waiting=(pending.get("record") or {}).get("story_key")==key
-        previous=ledger.get(key,{})
-        status=("yayımlandı" if event else "doğrulandı, teslimat bekleniyor" if waiting else
-                "veri adayı geldi" if candidates else "bekleniyor" if now<entry["stamp"]+1800 else "gecikti")
-        ledger[key]=dict(previous,name=entry["name"],stamp=entry["stamp"],status=status,
-                         reason="" if event else ", ".join(state.get("last_news_scan",{}).get("reasons",[])),
-                         link=event.get("link","") if event else "",
-                         delay=round(event["time"]-entry["stamp"]) if event else None)
-    state["release_ledger"]={k:v for k,v in ledger.items() if now-v["stamp"]<90*86400}
+    from critical_watch import update as track
+    track(state,now)
+
 
 def write_reports(state,now):
     update(state,now)
+    from story_trace import write_report
+    write_report(state)
     tz=ZoneInfo("Europe/Istanbul")
     recent=[v for v in state.get("release_ledger",{}).values() if now-7*86400<=v["stamp"]<=now]
     published=[v for v in recent if v["status"]=="yayımlandı"]
@@ -94,3 +81,4 @@ def write_reports(state,now):
         rows.append("<tr>"+"".join("<td>"+escape(c)+"</td>" for c in cells)+"</tr>")
     html='<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Kritik veri takibi</title><style>body{font:16px system-ui;background:#101c2b;color:#eee;padding:24px}table{border-collapse:collapse;width:100%}td,th{padding:14px;text-align:left;border-bottom:1px solid #435365}main{overflow:auto}h1{color:#e7c47c}</style><h1>Kritik veri takibi</h1><p>Güncelleme '+datetime.fromtimestamp(now,tz).strftime("%d.%m.%Y %H:%M TSİ")+'</p><main><table><tr><th>Saat</th><th>Açıklama</th><th>Durum</th><th>Bekleme nedeni</th><th>Gecikme</th></tr>'+''.join(rows)+'</table></main></html>'
     Path("coverage.html").write_text(html,encoding="utf8")
+

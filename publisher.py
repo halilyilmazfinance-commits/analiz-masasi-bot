@@ -127,6 +127,9 @@ def submit(s,save,event_id,text,assets,c,record,critical=False):
         count(s,"buffer_ret",1,now)
         save(s)
         raise RuntimeError("Buffer rejected post")
+    from story_trace import record as trace
+    if event_id in s.get('story_decisions',{}):
+        trace(s,s['story_decisions'][event_id],'Buffer','gönderildi','X yayın bağlantısı bekleniyor',now)
     s["pending"]["post_id"]=result["post"]["id"]
     s["seen"][event_id]=now
     s["last_submit"]=now
@@ -152,6 +155,9 @@ def confirm(s,post,save):
     s.setdefault("seen",{})[pending["event"]]=stamp
     if not pending.get("post_id"):
         s.setdefault("submissions",[]).append(pending["started"])
+    from story_trace import record as trace
+    if pending['event'] in s.get('story_decisions',{}):
+        trace(s,s['story_decisions'][pending['event']],'X','yayımlandı',link,stamp)
     s.update(last_sent=stamp,last_receipt=link,pending=None)
     save(s)
     print("X yayın bağlantısı:",link)
@@ -187,3 +193,4 @@ def reconcile(s,save):
     q="{posts(first:50,input:{organizationId:"+json.dumps(c["org"])+",filter:{channelIds:["+json.dumps(c["id"])+"]}}){edges{node{"+fields+"}}}}"
     rows=[e["node"] for e in gql(s,save,q)["posts"]["edges"] if e["node"].get("text")==p.get("text")]
     return len(rows)==1 and confirm(s,rows[0],save)
+
