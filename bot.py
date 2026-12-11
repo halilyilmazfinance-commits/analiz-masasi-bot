@@ -259,6 +259,8 @@ def news(s,items=None):
     by_id = {item["id"]: item for item in items}
 
     def drafts():
+        from balance_editor import drafts as balance_drafts
+        yield from (("Dış denge editörü",x) for x in balance_drafts(items))
         from turkey_policy import drafts as policy_drafts
         yield from (("Türkiye politika masası",x) for x in policy_drafts(items))
         if reviewed and reviewed.get("story_key")=="cpi":
