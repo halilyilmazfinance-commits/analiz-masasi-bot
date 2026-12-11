@@ -53,6 +53,8 @@ def publish(s,save,item,x):
     from post_format import build
     from impact_card import render_card
     from reporting import observed_preferences
+    from editorial_assurance import audit
+    audit(item,x)
     full,compact=build(item,x,observed_preferences(s.get("events",[]),now).get("tags",[]))
     # A tweet must carry the rationale even when the media preview is collapsed.
     # Retain the highest-priority impacts that fit, then render that same edition.

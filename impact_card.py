@@ -78,8 +78,6 @@ def render_card(item,x,path="news.png"):
     label = THEMES.get(x.get("category"),THEMES["macro"])[0]
     d.line((58,119,101,119),fill=gold,width=4)
     d.text((118,106),label,font=font(24,"bold"),fill=gold,anchor="lt")
-    from editorial_assurance import audit
-    audit(item,x)
     from event_desk import card_facts
     facts=card_facts(item,x)
     if facts:
