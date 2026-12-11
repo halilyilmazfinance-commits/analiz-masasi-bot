@@ -55,13 +55,13 @@ def close_candidates(items):
 
     groups = defaultdict(list)
     for row in items:
-        quote = row["title"].strip()
+        text=row["title"]+" "+row["summary"]
         for asset, category, reason, pattern in PATTERNS:
-            match = pattern.fullmatch(quote)
-            if not match:
+            match = pattern.search(text)
+            if not match or re.search(r"beklen|tahmin|öngör|forecast|expected|would",text[max(0,match.start()-60):match.end()+40],re.I):
                 continue
             up = match["move"].casefold() in ("up", "yükselişle", "artışla")
-            groups[asset, category, reason, up, match["amount"].replace(",", ".")].append((row, quote))
+            groups[asset, category, reason, up, match["amount"].replace(",", ".")].append((row, match[0]))
             break
 
     for (asset, category, reason, up, amount), rows in groups.items():
