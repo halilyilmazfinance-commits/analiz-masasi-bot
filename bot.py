@@ -7,6 +7,8 @@ import feedparser, requests
 STATE=Path("state.json")
 NOW=time.time()
 def save(s):
+    from editorial_assurance import update
+    update(s,time.time())
     STATE.write_text(json.dumps(s,ensure_ascii=False,indent=2),encoding="utf8")
     import subprocess
     subprocess.run(["git","add","-f","state.json"],check=True)
@@ -168,10 +170,11 @@ def main():
     from event_desk import topic
     items=scan(s)
     from release_monitor import expected
-    critical=[i for i in items if topic(i) and (i.get("primary") or re.search(r"açıklandı|artırdı|indirdi|sabit tuttu|arttı|azaldı|düştü|yükseldi|geriledi|aştı|beklentinin|beklentilerin|released",i["title"],re.I))]
+    from turkey_policy import important
+    critical=[i for i in items if (topic(i) or important(i)) and (i.get("primary") or re.search(r"açıklandı|artırdı|indirdi|sabit tuttu|arttı|azaldı|düştü|yükseldi|geriledi|aştı|beklentinin|beklentilerin|released",i["title"],re.I))]
     if critical:
         families={topic(i) for i in critical}
-        critical=[i for i in items if topic(i) in families]
+        critical=[i for i in items if topic(i) in families or important(i)]
         news(s,critical)
         if s.get("pending") or s.get("last_submit",0)>=NOW:
             return
@@ -250,6 +253,8 @@ def news(s,items=None):
     by_id = {item["id"]: item for item in items}
 
     def drafts():
+        from turkey_policy import drafts as policy_drafts
+        yield from (("Türkiye politika masası",x) for x in policy_drafts(items))
         if reviewed and reviewed.get("story_key")=="cpi":
             yield "Teyit edilmiş TÜFE",reviewed
         for release in releases(sorted(items,key=lambda i:topic(i)!="cpi"),reasons):
@@ -283,7 +288,8 @@ def news(s,items=None):
         if not item or not fresh(item["stamp"], time.time()):
             continue
         from turkish_copy import edited
-        x = edited(draft)
+        from editorial_assurance import enrich, audit
+        x = edited(enrich(item,draft))
         key=x.get("story_key")
         family=topic(item)
         if not key and family and any(e.get("story_key")==release_id(family,item["stamp"]) for e in s["events"]):
@@ -307,7 +313,7 @@ def news(s,items=None):
             if item.get("prior"):
                 x["headline"]="Düzeltme • "+x["headline"]
                 x["series"]="Güncelleme"
-            build(item,x)
+            audit(item,x)
         except (FormatError, TypeError, KeyError, AttributeError) as exc:
             reasons.add(str(exc) if isinstance(exc,FormatError) else "Taslak biçimi geçersiz")
             continue
