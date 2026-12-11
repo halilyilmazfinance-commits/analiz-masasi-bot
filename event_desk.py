@@ -17,7 +17,7 @@ TOPICS = (
     ("payroll", r"employment situation|nonfarm payroll|tarım dışı istihdam"),
 )
 CPI = re.compile(r"(?:The )?Consumer Price Index for All Urban Consumers \(CPI-U\) (rose|increased|fell|decreased|declined) (\d+(?:\.\d+)?) percent (?:on a seasonally adjusted basis )?in ([A-Za-z]+)",re.I)
-TCMB = re.compile(r"(?:politika faizi olan )?bir hafta vadeli repo ihale (?:faiz oran[ıi](?:n[ıi]n?)?|oran[ıi](?:n[ıi]n?)?)\s+yüzde\s+([\d.,]+)(?:[’']?(?:ten|tan|den|dan)\s+yüzde\s+([\d.,]+)[’']?(?:e|a|ye|ya)\s+(indirilmesine|yükseltilmesine)|\s+(?:düzeyinde|seviyesinde)\s+sabit tutulmasına)",re.I)
+TCMB = re.compile(r"(?:politika faizi olan )?bir hafta vadeli repo ihale (?:faiz oran[ıi](?:n[ıi]n?)?|oran[ıi](?:n[ıi]n?)?)\s+yüzde\s+([\d.,]+)(?:[’']?(?:ten|tan|den|dan)\s+yüzde\s+([\d.,]+)[’']?(?:e|a|ye|ya)\s+(indirilmesine|yükseltilmesine)|(?:\s+(?:düzeyinde|seviyesinde)|[’\']?(?:da|de|ta|te))\s+sabit tutulmasına)",re.I)
 CANADA = re.compile(r"Kanada Merkez Bankası[’']ndan üst üste ikinci faiz (?:artışı|artırımı)[.!]?$",re.I)
 LOAN = re.compile(r"(?P<company>Garanti BBVA|Akbank|İş Bankası|Yapı Kredi|VakıfBank|Halkbank).{0,80}sendikasyon kredisi (?:sağladı|aldı)[.!]?$",re.I)
 
@@ -311,3 +311,4 @@ def growth_releases(items,reasons):
             x["evidence"]=refs
             yield x
             break
+

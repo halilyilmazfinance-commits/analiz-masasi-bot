@@ -140,9 +140,11 @@ def update_calendar(s,now):
         except (requests.RequestException,ValueError):
             s["weekly_status"]="erişilemedi"
             s["weekly_after"]=now+3600
+    from tcmb_watch import calendar as tcmb_calendar
+    tcmb_calendar(s,now)
     from event_desk import topic
     merged={}
-    for source in ("Fair Economy","BLS"):
+    for source in ("Fair Economy","BLS","TCMB"):
         for entry in cache.get(source,[]):
             t=entry["stamp"]
             if now-21600<=t<now+7*DAY:
@@ -150,3 +152,4 @@ def update_calendar(s,now):
                 merged[family,datetime.fromtimestamp(t,timezone.utc).date()]=entry
     s["calendar"]=sorted(merged.values(),key=lambda x:x["stamp"])
     s["calendar_status"]="ok" if merged else "güncel kayıt yok"
+

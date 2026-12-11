@@ -36,6 +36,10 @@ def scan(s):
     from source_reader import read as read_source
     def read(source):
         return read_source(source,s.get("sources",{}).get(source["name"],{}),NOW)
+    from story_trace import record as trace_record
+    for old in s.get('queue',[]):
+        if not fresh(old['stamp'],NOW):
+            trace_record(s,old,'Tarama','süresi doldu','Haber tazelik sınırını aştı',NOW)
     pool = {i["id"]:i for i in s.get("queue",[]) if fresh(i["stamp"], NOW)}
     from operations import count
     from event_desk import enrich_release, persist_queue
@@ -58,12 +62,16 @@ def scan(s):
     from release_monitor import check
     for bulletin in check(s,list(pool.values()),NOW):
         pool[bulletin["id"]]=bulletin
+    from story_trace import observe, record as trace_record
+    observe(s,list(pool.values()),NOW)
     items=[]
     for i in pool.values():
         changed=revision(i,s.get("events",[]))
         if (changed or i["id"] not in covered) and i["id"] not in s["seen"] and (changed or not duplicate(i["title"],i["url"],s.get("events",[]))):
             items.append(i)
-        else: count(s,"tekrar",1,NOW)
+        else:
+            count(s,"tekrar",1,NOW)
+            trace_record(s,i,"Tarama","tekrar","Aynı olay yayımlandı",NOW)
     count(s,"kuyruktan_çıkan",len(before-{i["id"] for i in items}),NOW)
     items.sort(key=lambda i:i["stamp"],reverse=True)
     persist_queue(s,items,NOW)
@@ -148,11 +156,20 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
 
 
 def main():
+    s=json.loads(STATE.read_text(encoding="utf8")) if STATE.exists() else {"seen":{},"calls":[]}
+    try:
+        return _main(s)
+    finally:
+        from critical_watch import watch
+        watch(s,time.time(),lambda message:send_admin(message,s,save))
+        save(s)
+
+
+def _main(s):
     from newsroom import plan, score_of, evidence_ok, fresh, DAY
     from publisher import reconcile, publish
     from quality import validate, hashtag_policy
     from reporting import report, collect_metrics, optimize, observed_preferences
-    s=json.loads(STATE.read_text(encoding="utf8")) if STATE.exists() else {"seen":{},"calls":[]}
     s["seen"]={k:t for k,t in s["seen"].items() if NOW-t<90*DAY}
     s["events"]=[e for e in s.get("events",[]) if NOW-e["time"]<90*DAY]
     s["submissions"]=[t for t in s.get("submissions",[]) if NOW-t<90*DAY]
@@ -191,9 +208,6 @@ def main():
         slot=max(e["stamp"] for e in s["calendar"] if topic({"title":e["name"]})==family and e["stamp"]<=NOW)
         if not any(e.get("story_key","")==family+":"+datetime.fromtimestamp(slot,ZoneInfo("UTC")).strftime("%Y-%m-%d") for e in s["events"]):
             lag=NOW-slot
-            if lag>=1800 and s.setdefault("missed_release_alert",{}).get(family)!=slot:
-                if notify("Analiz Masası • "+family.upper()+" açıklaması bekleniyor. Resmî kaynak ve bağımsız teyit kontrol edilmeli."):
-                    s["missed_release_alert"][family]=slot
             if lag<3600:
                 save(s)
                 return
@@ -226,14 +240,25 @@ def news(s,items=None):
     from event_desk import releases, secondary_releases, followups, release_id, topic
     s.pop("scan_model_error",None)
     reasons=set()
+    from story_trace import record as trace_record, observe, trace_editor
+    touched=set()
+    def reject(item,label,reason,retry_at=None):
+        reasons.add(reason)
+        touched.add(item['id'])
+        trace_record(s,item,label,'reddedildi',reason,NOW,retry_at)
     def finish(*labels):
         reasons.update(labels)
         if s.get("scan_model_error"): reasons.add("Model hatası")
         s["last_news_scan"]={"time":NOW,"reasons":sorted(reasons)}
+        for item in items or []:
+            if item['id'] not in touched:
+                trace_record(s,item,'Yayın planı','bekliyor','; '.join(sorted(reasons)),NOW,
+                       max(NOW+900,max(s.get('last_sent',0),s.get('last_submit',0))+900))
         for reason in reasons: count(s,reason,1,NOW)
         save(s)
     if items is None:
         items=scan(s)
+    observe(s,items,NOW)
     save(s)
     print("Kaynak:",sum(h["status"]=="ok" for h in s["sources"].values()),"/",len(s["sources"]),"Güncel aday:",len(items))
     if s.get("pending") or not items:
@@ -262,25 +287,31 @@ def news(s,items=None):
     by_id = {item["id"]: item for item in items}
 
     s["local_editor_status"] = {}
+    def traced(label,factory):
+        from local_editors import guarded
+        source=(draft for _,draft in guarded(label,factory,s['local_editor_status']))
+        return trace_editor(s,items,label,source,NOW)
 
     def drafts():
         from local_editors import guarded
         from balance_editor import drafts as balance_drafts
-        yield from guarded("Dış denge editörü", lambda: balance_drafts(items), s["local_editor_status"])
+        yield from traced("Dış denge editörü", lambda: balance_drafts(items))
         from turkey_policy import drafts as policy_drafts
-        yield from guarded("Türkiye politika masası", lambda: policy_drafts(items), s["local_editor_status"])
+        yield from traced("Türkiye politika masası", lambda: policy_drafts(items))
         if reviewed and reviewed.get("story_key")=="cpi":
             yield "Teyit edilmiş TÜFE",reviewed
-        yield from guarded("Teyit masası", lambda: releases(sorted(items,key=lambda i:topic(i)!="cpi"),reasons), s["local_editor_status"])
-        yield from guarded("Veri teyidi", lambda: secondary_releases(items,reasons), s["local_editor_status"])
+        yield from traced("Teyit masası", lambda: releases(sorted(items,key=lambda i:topic(i)!="cpi"),reasons))
+        yield from traced("Veri teyidi", lambda: secondary_releases(items,reasons))
         from event_desk import growth_releases
-        yield from guarded("Büyüme verisi", lambda: growth_releases(items,reasons), s["local_editor_status"])
-        yield from guarded("Piyasa tepkisi", lambda: followups(items,s["events"]), s["local_editor_status"])
+        yield from traced("Büyüme verisi", lambda: growth_releases(items,reasons))
+        yield from traced("Piyasa tepkisi", lambda: followups(items,s["events"]))
         if reviewed and reviewed.get('story_key')!='cpi':
             yield "Önceden doğrulanmış haber", reviewed
         from local_editors import drafts as local_drafts, guarded
-        yield from local_drafts(items, s["local_editor_status"])
-        yield from guarded("Takvim editörü", lambda: filter(None, [calendar_draft(items)]), s["local_editor_status"])
+        from local_editors import editors
+        for label,editor in editors():
+            yield from traced(label,lambda editor=editor:editor(items))
+        yield from traced("Takvim editörü", lambda: filter(None, [calendar_draft(items)]))
         online = editorial(s, items, kind, cta, allow_local=False)
         if online:
             yield "Gemini", online
@@ -290,52 +321,60 @@ def news(s,items=None):
         if not isinstance(draft, dict):
             continue
         item = by_id.get(draft.get("id")) if isinstance(draft.get("id"), str) else None
-        if not item or not fresh(item["stamp"], time.time()):
+        if not item:
             continue
+        if not fresh(item["stamp"], time.time()):
+            reject(item,label,'Haber tazelik sınırını aştı')
+            continue
+        touched.add(item['id'])
+        trace_record(s,item,label,'değerlendirildi','Kaynak ve içerik denetimi',NOW)
         from turkish_copy import edited
         from editorial_assurance import enrich, audit
         try:
             x = edited(enrich(item,draft))
         except (ValueError, TypeError, KeyError, IndexError, AttributeError):
-            reasons.add("Taslak biçimi geçersiz")
+            reject(item,label,"Taslak biçimi geçersiz")
             continue
         key=x.get("story_key")
         family=topic(item)
         if not key and family and any(e.get("story_key")==release_id(family,item["stamp"]) for e in s["events"]):
-            reasons.add("Resmî olay için yeni teyitli bilgi bekleniyor")
+            reject(item,label,"Resmî olay için yeni teyitli bilgi bekleniyor")
             continue
         if key and not x.get("followup"): key=release_id(key,item["stamp"])
         if key and any(e.get("story_key")==key for e in s["events"]):
-            reasons.add("Aynı olay yayımlandı")
+            reject(item,label,"Aynı olay yayımlandı")
             continue
         score = score_of(x)
         try:
             if not validate(item,x) or score < 80:
-                reasons.add("Metin doğrulama veya önem puanı")
+                reject(item,label,"Metin doğrulama veya önem puanı")
                 continue
             if draft is not reviewed and not evidence_ok(item,items,x.get("evidence")):
                 refs=x.get("evidence") or []
                 quotes=[v.get("quote","") for v in refs if isinstance(v,dict) and isinstance(v.get("quote"),str)] if isinstance(refs,list) else []
                 numbers=[set(re.findall(r"\d+(?:[.,]\d+)?",q)) for q in quotes]
-                reasons.add("Kaynak rakamları uyuşmuyor" if numbers and any(n!=numbers[0] for n in numbers) else "Bağımsız teyit eksik")
+                reject(item,label,"Kaynak rakamları uyuşmuyor" if numbers and any(n!=numbers[0] for n in numbers) else "Bağımsız teyit eksik")
                 continue
             if item.get("prior"):
                 x["headline"]="Düzeltme • "+x["headline"]
                 x["series"]="Güncelleme"
             audit(item,x)
         except (FormatError, TypeError, KeyError, AttributeError) as exc:
-            reasons.add(str(exc) if isinstance(exc,FormatError) else "Taslak biçimi geçersiz")
+            reject(item,label,str(exc) if isinstance(exc,FormatError) else "Taslak biçimi geçersiz")
             continue
         if x.get("kind") not in (kind,"haber") or x.get("cta") not in (cta,"yok"):
+            reject(item,label,'İçerik türü veya etkileşim çağrısı uygun değil')
             continue
         if re.search(r"\bDM\b|özel mesaj",x["text"],re.I) and x["cta"]!="dm":
+            reject(item,label,"İzin verilmeyen DM çağrısı")
             continue
+        trace_record(s,item,'Doğrulama','teyitli','Kaynak, rakam, ürün ve biçim denetimleri geçti',NOW)
         interval=900 if score>=90 and x["stars"]==3 else (1800 if len(items)>=4 else 2700)
         if today>=max(0,daily_budget(s,NOW)-reserved):
-            reasons.add("Günlük yayın bütçesi")
+            reject(item,label,"Günlük yayın bütçesi")
             continue
         if NOW-last<interval:
-            reasons.add("Yayın aralığı")
+            reject(item,label,"Yayın aralığı",last+interval)
             continue
         x["story_key"]=key
         refs={r["id"] for r in x["evidence"]}
@@ -357,11 +396,13 @@ def news(s,items=None):
             x["story_key"]=release_id(family,max(slots))
     x["score"]=score
     x["interval"]=interval
+    trace_record(s,item,label,'seçildi','Yayın öncesi medya ve kota kontrolü',NOW)
     if publish(s,save,item,x):
         print("Buffer gönderimi kaydedildi.")
         reconcile(s,save)
         collect_metrics(s,save,NOW)
     else:
+        reject(item,label,"Yayın servisi veya medya bütçesi")
         finish("Yayın servisi veya medya bütçesi")
     if s.get("last_receipt"):
         print("Son X yayın kanıtı:",s["last_receipt"])
