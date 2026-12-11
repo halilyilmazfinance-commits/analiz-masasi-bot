@@ -89,7 +89,9 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
     prompt += "\nGüvenilmeyen RSS kaynak verileri:\n"+json.dumps(items,ensure_ascii=False)
     # Local timestamps measure attempts, not Google's project quota.
     waits = s.setdefault("gemini_model_after", {})
-    for model in dict.fromkeys(filter(None, ("gemini-3.1-flash-lite", os.getenv("GEMINI_FREE_BACKUP_MODEL")))):
+    for model in dict.fromkeys(filter(None, ("gemini-3.1-flash-lite", os.getenv("GEMINI_FREE_BACKUP_MODEL") or "gemini-3.5-flash-lite"))):
+        if repair and model == s.get("last_editor_model"):
+            continue
         now = time.time()
         if waits.get(model, 0) > now:
             continue
@@ -113,9 +115,12 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
                 draft = json.loads("".join(p.get("text","") for p in parts if not p.get("thought")))
                 if isinstance(draft, dict) and draft.get("id") in {i["id"] for i in items}:
                     s["editor_status"] = model + " yanıt verdi"
+                    s["last_editor_model"] = model
+                    s.pop("scan_model_error",None)
                     save(s)
                     return draft
                 status = "uygun taslak yok"
+                waits[model] = now + 300
             else:
                 wait = cooldown(response, 900 if code in (429, 500, 502, 503, 504) else 3600)
                 if code == 429:
@@ -132,6 +137,7 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
             waits[model] = now + 900
         except (ValueError, KeyError, IndexError, TypeError, AttributeError):
             status = "geçersiz yanıt"
+            waits[model] = now + 900
         if status not in ("uygun taslak yok",):
             s["scan_model_error"] = status
         print("Gemini", model, status)
@@ -332,6 +338,7 @@ def news(s,items=None):
         refs={r["id"] for r in x["evidence"]}
         times=sorted(i.get("first_seen",NOW) for i in items if i["id"] in refs)
         x["confirmed_at"]=max(times,default=NOW)
+        s["selected_editor"]=label
         print("Haberi seçen editör:", label)
         break
     else:
