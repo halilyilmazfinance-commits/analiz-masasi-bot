@@ -10,6 +10,19 @@ from story_trace import record, trace_editor
 from tcmb_watch import entries, check, stamp
 
 class TrackingTests(unittest.TestCase):
+    def test_x_receipt_survives_expiry_and_repairs_old_reports(self):
+        from story_trace import observe
+        item=dict(id='story',title='Cari denge',url='https://example.org/a',stamp=1000)
+        state={}
+        link='https://twitter.com/Analizmasasi1/status/2131443913487450527'
+        record(state,item,'X','yayımlandı',link,1100)
+        record(state,item,'Tarama','süresi doldu','Eski',24000)
+        row=state['story_decisions']['story']
+        self.assertEqual(row['status'],'yayımlandı')
+        row.update(status='tekrar',reason='Eski',retry_at=25000)
+        observe(state,[],24000)
+        self.assertEqual((row['status'],row['reason'],row['retry_at']),('yayımlandı',link,None))
+
     def test_event_survives_calendar_expiry_and_needs_x_receipt(self):
         state={'calendar':[{'name':'Consumer Price Index','stamp':1000}]}
         update(state,3000)
