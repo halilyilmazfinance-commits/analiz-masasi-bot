@@ -4237,10 +4237,10 @@
       "taranan": 11602,
       "eski": 10375,
       "kuyruktan_çıkan": 0,
-      "editoryal_ret": 18,
+      "editoryal_ret": 19,
       "Bağımsız teyit eksik": 6,
       "Editör uygun taslak üretmedi": 10,
-      "Metin doğrulama veya önem puanı": 3
+      "Metin doğrulama veya önem puanı": 4
     }
   },
   "private_delivery_after": 1797067546.9779184,
@@ -4254,9 +4254,9 @@
   },
   "editor_status": "gemini-3.1-flash-lite yanıt verdi",
   "last_news_scan": {
-    "time": 1797066646.9779184,
+    "time": 1797066829.760705,
     "reasons": [
-      "Editör uygun taslak üretmedi"
+      "Metin doğrulama veya önem puanı"
     ]
   },
   "release_monitor": {
@@ -4575,10 +4575,10 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Yayın planı": {
-          "time": 1797066646.9779184,
+          "time": 1797066829.760705,
           "status": "bekliyor",
           "reason": "Metin doğrulama veya önem puanı",
-          "retry_at": 1797067546.9779184,
+          "retry_at": 1797067729.760705,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         }
       },
@@ -4689,8 +4689,8 @@
         }
       ],
       "time": 1797066829.760705,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Metin doğrulama veya önem puanı",
       "retry_at": 1797067729.760705,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
@@ -4787,30 +4787,14 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Gemini": {
-          "time": 1797066646.9779184,
+          "time": 1797066829.760705,
           "status": "reddedildi",
           "reason": "Metin doğrulama veya önem puanı",
-          "retry_at": 1797067546.9779184,
+          "retry_at": 1797067729.760705,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         }
       },
       "history": [
-        {
-          "time": 1797057239.1296403,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797058139.1296403,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Türkiye politika masası"
-        },
-        {
-          "time": 1797057239.1296403,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797058139.1296403,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Teyit masası"
-        },
         {
           "time": 1797057239.1296403,
           "status": "taslak yok",
@@ -4922,11 +4906,27 @@
           "retry_at": 1797067546.9779184,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Gemini"
+        },
+        {
+          "time": 1797066829.760705,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797067729.760705,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
+        },
+        {
+          "time": 1797066829.760705,
+          "status": "reddedildi",
+          "reason": "Metin doğrulama veya önem puanı",
+          "retry_at": 1797067729.760705,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
         }
       ],
       "time": 1797066829.760705,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "reddedildi",
+      "reason": "Metin doğrulama veya önem puanı",
       "retry_at": 1797067729.760705,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
