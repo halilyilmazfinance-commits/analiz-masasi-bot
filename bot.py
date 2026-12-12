@@ -158,7 +158,12 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
 def main():
     s=json.loads(STATE.read_text(encoding="utf8")) if STATE.exists() else {"seen":{},"calls":[]}
     try:
-        return _main(s)
+        result = _main(s)
+        previous = s.get('scan_clock', {}).get('started')
+        s['scan_clock'] = dict(started=NOW, finished=time.time(),
+                               gap_seconds=round(NOW-previous) if previous else None,
+                               run_id=os.getenv('GITHUB_RUN_ID'))
+        return result
     finally:
         from critical_watch import watch
         watch(s,time.time(),lambda message:send_admin(message,s,save))

@@ -1,8 +1,8 @@
 name: Analiz Masası Bot
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
-    - cron: '55 20 * * *'
+    - cron: '2,9 * * * *'
+  workflow_call:
   push:
     branches: [main]
     paths: ['*.py', 'sources.json', 'editorial.txt', 'replay_cases.json', '.github/workflows/bot.yml']
@@ -21,12 +21,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - name: Check latest completed scan
+        id: gate
+        run: python scan_clock.py
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
         with:
           python-version: '3.12'
       - name: Dependencies
+        if: steps.gate.outputs.run == 'true'
         run: pip install -r requirements.txt
       - name: Configure persistent state
+        if: steps.gate.outputs.run == 'true'
         run: |
           git config user.name "Analiz Masasi Bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -53,6 +59,7 @@ jobs:
           path: impact-preview.png
           retention-days: 3
       - name: Scan and publish
+        if: steps.gate.outputs.run == 'true'
         env:
           X_HANDLE: 'Analizmasasi1'
           GEMINI_FREE_TIER: 'true'
@@ -67,7 +74,7 @@ jobs:
         run: python bot.py
 
       - name: Build coverage and weekly report
-        if: always()
+        if: always() && steps.gate.outputs.run == 'true'
         run: |
           python - <<'PY'
           import json,time
@@ -75,7 +82,7 @@ jobs:
           write_reports(json.load(open("state.json",encoding="utf8")),time.time())
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.gate.outputs.run == 'true'
         with:
           name: coverage-and-weekly-report
           path: |
