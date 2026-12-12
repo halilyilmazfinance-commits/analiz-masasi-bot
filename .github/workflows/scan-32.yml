@@ -1,0 +1,10 @@
+name: Analiz Masası tarama 32
+on:
+  schedule:
+    - cron: '32,39 * * * *'
+permissions:
+  contents: write
+jobs:
+  scan:
+    uses: ./.github/workflows/bot.yml
+    secrets: inherit
