@@ -2474,7 +2474,8 @@
     1797045236.8037462,
     1797051283.855667,
     1797051289.2428064,
-    1797057262.498923
+    1797057262.498923,
+    1797057268.0093236
   ],
   "gemini_after": 1796752376.5823908,
   "alert_levels": {
@@ -4846,6 +4847,13 @@
           "reason": "Yayına uygun taslak sunmadı",
           "retry_at": 1797058139.1296403,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Gemini": {
+          "time": 1797057239.1296403,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797058139.1296403,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         }
       },
       "history": [
@@ -4944,13 +4952,29 @@
           "retry_at": 1797058139.1296403,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Takvim editörü"
+        },
+        {
+          "time": 1797057239.1296403,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797058139.1296403,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
+        },
+        {
+          "time": 1797057239.1296403,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797058139.1296403,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Gemini"
         }
       ],
       "time": 1797057239.1296403,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "reddedildi",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797058139.1296403,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "55999ef9975e1a24f01d9074e0f0dc07bc22c0b9465a6b16acc8e01735ced2a5": {
       "id": "55999ef9975e1a24f01d9074e0f0dc07bc22c0b9465a6b16acc8e01735ced2a5",
