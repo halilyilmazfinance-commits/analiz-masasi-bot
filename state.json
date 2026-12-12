@@ -2451,10 +2451,10 @@
       "taranan": 5244,
       "eski": 4620,
       "kuyruktan_çıkan": 0,
-      "editoryal_ret": 8,
-      "Bağımsız teyit eksik": 1,
+      "editoryal_ret": 9,
+      "Bağımsız teyit eksik": 2,
       "Editör uygun taslak üretmedi": 6,
-      "Metin doğrulama veya önem puanı": 1
+      "Metin doğrulama veya önem puanı": 2
     }
   },
   "private_delivery_after": 1797016330.5242257,
@@ -2468,9 +2468,10 @@
   },
   "editor_status": "gemini-3.5-flash-lite yanıt verdi",
   "last_news_scan": {
-    "time": 1797033250.5624099,
+    "time": 1797039466.4118667,
     "reasons": [
-      "Editör uygun taslak üretmedi"
+      "Bağımsız teyit eksik",
+      "Metin doğrulama veya önem puanı"
     ]
   },
   "release_monitor": {
@@ -12095,6 +12096,13 @@
           "reason": "Metin doğrulama veya önem puanı",
           "retry_at": 1797034150.5624099,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Gemini düzeltme": {
+          "time": 1797039466.4118667,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797040366.4118667,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         }
       },
       "history": [
@@ -12209,13 +12217,29 @@
           "retry_at": 1797034150.5624099,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Gemini"
+        },
+        {
+          "time": 1797039466.4118667,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797040366.4118667,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini düzeltme"
+        },
+        {
+          "time": 1797039466.4118667,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797040366.4118667,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Gemini düzeltme"
         }
       ],
       "time": 1797039466.4118667,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "reddedildi",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797040366.4118667,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "59478c3a4d3ac2d0fb1dbfbf23289b98714cca530708a0aa7c61316b6f7a3799": {
       "id": "59478c3a4d3ac2d0fb1dbfbf23289b98714cca530708a0aa7c61316b6f7a3799",
@@ -12310,10 +12334,10 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Yayın planı": {
-          "time": 1797033250.5624099,
+          "time": 1797039466.4118667,
           "status": "bekliyor",
-          "reason": "Metin doğrulama veya önem puanı",
-          "retry_at": 1797034150.5624099,
+          "reason": "Bağımsız teyit eksik; Metin doğrulama veya önem puanı",
+          "retry_at": null,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         }
       },
@@ -12437,11 +12461,19 @@
           "retry_at": 1797034150.5624099,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Yayın planı"
+        },
+        {
+          "time": 1797039466.4118667,
+          "status": "bekliyor",
+          "reason": "Bağımsız teyit eksik; Metin doğrulama veya önem puanı",
+          "retry_at": null,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797039466.4118667,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Bağımsız teyit eksik; Metin doğrulama veya önem puanı",
       "retry_at": null,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
