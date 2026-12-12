@@ -12,11 +12,20 @@ CONDITIONS = {
     'Bekleyen teslimat':'Mevcut teslimatın sonucu kesinleştiğinde',
 }
 
+def restore_receipt(row):
+    receipt=row.get('editors',{}).get('X',{})
+    if receipt.get('status')!='yayımlandı' or not receipt.get('reason'):
+        return False
+    receipt.update(retry_at=None,retry_condition='X yayını doğrulandı, yeniden gönderilmez')
+    row.update(receipt)
+    return True
+
 def record(state,item,editor,status,reason,now,retry_at=None):
     rows=state.setdefault('story_decisions',{})
     ident=item['id']
     row=rows.setdefault(ident,dict(id=ident,title=item['title'][:400],url=item['url'],source=item.get('source',''),
                                    stamp=item['stamp'],first_seen=now,editors={},history=[]))
+    if restore_receipt(row): return
     expiry=item['stamp']+21600
     retry=retry_at if retry_at is not None else now+900
     condition=CONDITIONS.get(reason,'Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde')
@@ -28,6 +37,7 @@ def record(state,item,editor,status,reason,now,retry_at=None):
     previous=row['editors'].get(editor)
     row['editors'][editor]=detail
     row.update(detail)
+    restore_receipt(row)
     if not previous or (previous['status'],previous['reason'])!=(status,reason):
         row['history']=(row['history']+[dict(detail,editor=editor)])[-16:]
     # Keep a bounded seven-day diagnostic window, independent of publication state.
@@ -35,6 +45,8 @@ def record(state,item,editor,status,reason,now,retry_at=None):
                                         key=lambda p:p[1]['time'],reverse=True)[:1500])
 
 def observe(state,items,now):
+    for row in state.get('story_decisions',{}).values():
+        restore_receipt(row)
     for item in items:
         if item['id'] not in state.get('story_decisions',{}):
             record(state,item,'Tarama','bulundu','Editör değerlendirmesi bekleniyor',now)
