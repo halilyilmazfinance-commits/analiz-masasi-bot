@@ -4563,11 +4563,11 @@
       "eski": 27296,
       "tekrar": 22,
       "kuyruktan_çıkan": 0,
-      "editoryal_ret": 36,
-      "Editör uygun taslak üretmedi": 24,
+      "editoryal_ret": 37,
+      "Editör uygun taslak üretmedi": 25,
       "Metin doğrulama veya önem puanı": 2,
       "Bağımsız teyit eksik": 11,
-      "Model hatası": 1
+      "Model hatası": 2
     }
   },
   "private_delivery_after": 1797148737.8425977,
@@ -4581,9 +4581,10 @@
   },
   "editor_status": "gemini-3.5-flash-lite uygun taslak yok",
   "last_news_scan": {
-    "time": 1797166079.1804206,
+    "time": 1797166862.22833,
     "reasons": [
-      "Editör uygun taslak üretmedi"
+      "Editör uygun taslak üretmedi",
+      "Model hatası"
     ]
   },
   "release_monitor": {
@@ -4639,7 +4640,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797166885.578675
+      "checked_at": 1797166888.2366576
     },
     "ecb:2026-12-17": {
       "name": "ECB policy decision",
@@ -4650,7 +4651,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797166885.578675
+      "checked_at": 1797166888.2366576
     }
   },
   "last_editor_model": "gemini-3.1-flash-lite",
@@ -6995,10 +6996,10 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Yayın planı": {
-          "time": 1797166079.1804206,
+          "time": 1797166862.22833,
           "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi",
-          "retry_at": 1797166979.1804206,
+          "reason": "Editör uygun taslak üretmedi; Model hatası",
+          "retry_at": 1797167762.22833,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Enerji ticareti": {
@@ -7129,11 +7130,19 @@
           "retry_at": 1797167762.22833,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Enerji ticareti"
+        },
+        {
+          "time": 1797166862.22833,
+          "status": "bekliyor",
+          "reason": "Editör uygun taslak üretmedi; Model hatası",
+          "retry_at": 1797167762.22833,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797166862.22833,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Editör uygun taslak üretmedi; Model hatası",
       "retry_at": 1797167762.22833,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
@@ -7230,10 +7239,10 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Yayın planı": {
-          "time": 1797166079.1804206,
+          "time": 1797166862.22833,
           "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi",
-          "retry_at": 1797166979.1804206,
+          "reason": "Editör uygun taslak üretmedi; Model hatası",
+          "retry_at": 1797167762.22833,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Gemini": {
@@ -7252,14 +7261,6 @@
         }
       },
       "history": [
-        {
-          "time": 1797153296.244005,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797154196.244005,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Veri teyidi"
-        },
         {
           "time": 1797153296.244005,
           "status": "taslak yok",
@@ -7379,11 +7380,19 @@
           "retry_at": 1797167762.22833,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Enerji ticareti"
+        },
+        {
+          "time": 1797166862.22833,
+          "status": "bekliyor",
+          "reason": "Editör uygun taslak üretmedi; Model hatası",
+          "retry_at": 1797167762.22833,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797166862.22833,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Editör uygun taslak üretmedi; Model hatası",
       "retry_at": 1797167762.22833,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
@@ -7480,10 +7489,10 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Yayın planı": {
-          "time": 1797166079.1804206,
+          "time": 1797166862.22833,
           "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi",
-          "retry_at": 1797166979.1804206,
+          "reason": "Editör uygun taslak üretmedi; Model hatası",
+          "retry_at": 1797167762.22833,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Enerji ticareti": {
@@ -7495,14 +7504,6 @@
         }
       },
       "history": [
-        {
-          "time": 1797153296.244005,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797154196.244005,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Türkiye politika masası"
-        },
         {
           "time": 1797153296.244005,
           "status": "taslak yok",
@@ -7622,11 +7623,19 @@
           "retry_at": 1797167762.22833,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Enerji ticareti"
+        },
+        {
+          "time": 1797166862.22833,
+          "status": "bekliyor",
+          "reason": "Editör uygun taslak üretmedi; Model hatası",
+          "retry_at": 1797167762.22833,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797166862.22833,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Editör uygun taslak üretmedi; Model hatası",
       "retry_at": 1797167762.22833,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
@@ -7723,10 +7732,10 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Yayın planı": {
-          "time": 1797166079.1804206,
+          "time": 1797166862.22833,
           "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi",
-          "retry_at": 1797166979.1804206,
+          "reason": "Editör uygun taslak üretmedi; Model hatası",
+          "retry_at": 1797167762.22833,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Gemini": {
@@ -7745,14 +7754,6 @@
         }
       },
       "history": [
-        {
-          "time": 1797153296.244005,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797154196.244005,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Piyasa tepkisi"
-        },
         {
           "time": 1797153296.244005,
           "status": "taslak yok",
@@ -7872,11 +7873,19 @@
           "retry_at": 1797167762.22833,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Enerji ticareti"
+        },
+        {
+          "time": 1797166862.22833,
+          "status": "bekliyor",
+          "reason": "Editör uygun taslak üretmedi; Model hatası",
+          "retry_at": 1797167762.22833,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797166862.22833,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Editör uygun taslak üretmedi; Model hatası",
       "retry_at": 1797167762.22833,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
@@ -7973,10 +7982,10 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Yayın planı": {
-          "time": 1797166079.1804206,
+          "time": 1797166862.22833,
           "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi",
-          "retry_at": 1797166979.1804206,
+          "reason": "Editör uygun taslak üretmedi; Model hatası",
+          "retry_at": 1797167762.22833,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Enerji ticareti": {
@@ -7988,14 +7997,6 @@
         }
       },
       "history": [
-        {
-          "time": 1797153296.244005,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797154196.244005,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Türkiye politika masası"
-        },
         {
           "time": 1797153296.244005,
           "status": "taslak yok",
@@ -8115,11 +8116,19 @@
           "retry_at": 1797167762.22833,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Enerji ticareti"
+        },
+        {
+          "time": 1797166862.22833,
+          "status": "bekliyor",
+          "reason": "Editör uygun taslak üretmedi; Model hatası",
+          "retry_at": 1797167762.22833,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797166862.22833,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Editör uygun taslak üretmedi; Model hatası",
       "retry_at": 1797167762.22833,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
@@ -8216,10 +8225,10 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Yayın planı": {
-          "time": 1797166079.1804206,
+          "time": 1797166862.22833,
           "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi",
-          "retry_at": 1797166979.1804206,
+          "reason": "Editör uygun taslak üretmedi; Model hatası",
+          "retry_at": 1797167762.22833,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Enerji ticareti": {
@@ -8231,14 +8240,6 @@
         }
       },
       "history": [
-        {
-          "time": 1797094194.0367637,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797095094.0367637,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Faiz karar editörü"
-        },
         {
           "time": 1797094194.0367637,
           "status": "taslak yok",
@@ -8358,11 +8359,19 @@
           "retry_at": 1797167762.22833,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Enerji ticareti"
+        },
+        {
+          "time": 1797166862.22833,
+          "status": "bekliyor",
+          "reason": "Editör uygun taslak üretmedi; Model hatası",
+          "retry_at": 1797167762.22833,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797166862.22833,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Editör uygun taslak üretmedi; Model hatası",
       "retry_at": 1797167762.22833,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
