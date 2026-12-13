@@ -16,6 +16,8 @@ RULES={
  "Gram altın":("gram altın|türkiye.*altın","ons|altın|kur","GramAltın Altın TürkLirası Emtia"),
  "WTI":("crude oil|petrol|oil invent|oil suppl|opec|wti","stok|petrol|arz|talep|üretim","WTI Petrol HamPetrol Enerji Emtia"),
  "Brent":("crude oil|petrol|brent|opec|oil suppl","stok|petrol|arz|talep|üretim","Brent Petrol HamPetrol Enerji Emtia"),
+ "LPG":(r"\bLPG\b","talep|arz|ithalat|stok","LPG Enerji Otogaz Emtia Türkiye"),
+ "Petrol ürünleri":("petrol ve petrol ürünleri","petrol|talep|arz|ithalat|stok","Petrol Enerji Emtia Türkiye"),
  "Doğal gaz":("doğal gaz|doğalgaz|natural gas|lng","gaz|stok|arz|talep","DoğalGaz Enerji Emtia LNG"),
  "Bitcoin":("bitcoin|btc","bitcoin|fon|arz|talep|likidite","Bitcoin BTC Kripto DijitalVarlıklar"),
  "Ethereum":("ethereum|ether\\b","ethereum|ağ|fon|talep|arz","Ethereum ETH Kripto DijitalVarlıklar"),

@@ -65,7 +65,9 @@ def scan(s):
     from story_trace import observe, record as trace_record
     observe(s,list(pool.values()),NOW)
     items=[]
+    from energy_trade import normalize_source
     for i in pool.values():
+        normalize_source(i)
         changed=revision(i,s.get("events",[]))
         if (changed or i["id"] not in covered) and i["id"] not in s["seen"] and (changed or not duplicate(i["title"],i["url"],s.get("events",[]))):
             items.append(i)
@@ -317,6 +319,8 @@ def news(s,items=None):
         for label,editor in editors():
             yield from traced(label,lambda editor=editor:editor(items))
         yield from traced("Takvim editörü", lambda: filter(None, [calendar_draft(items)]))
+        from energy_trade import drafts as trade_drafts
+        yield from traced("Enerji ticareti", lambda: trade_drafts(items))
         online = editorial(s, items, kind, cta, allow_local=False)
         if online:
             yield "Gemini", online

@@ -7,6 +7,11 @@ on:
     branches: [main]
     paths: ['*.py', 'sources.json', 'editorial.txt', 'replay_cases.json', '.github/workflows/bot.yml']
   workflow_dispatch:
+    inputs:
+      backup_clock:
+        description: 'Respect the scheduled scan lock'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -23,6 +28,8 @@ jobs:
           ref: main
       - name: Check latest completed scan
         id: gate
+        env:
+          BACKUP_CLOCK: ${{ inputs.backup_clock }}
         run: python scan_clock.py
       - uses: actions/setup-python@v5
         if: steps.gate.outputs.run == 'true'
@@ -37,7 +44,7 @@ jobs:
           git config user.name "Analiz Masasi Bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Syntax and offline regression tests
-        if: github.event_name != 'schedule'
+        if: github.event_name != 'schedule' && !inputs.backup_clock
         run: |
           python -m compileall -q .
           python -m unittest discover -v

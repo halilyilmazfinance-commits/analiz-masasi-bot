@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 def due(now, last, event):
-    if event != 'schedule' or not last:
+    if event not in ('schedule','backup') or not last:
         return True
     return now // 900 > last // 900 and now - last >= 300
 
@@ -14,7 +14,8 @@ if __name__ == '__main__':
     state = json.loads(path.read_text(encoding='utf8')) if path.exists() else {}
     last = state.get('scan_clock', {}).get('started', 0)
     now = time.time()
-    run = due(now, last, os.environ['GITHUB_EVENT_NAME'])
+    event = 'backup' if os.getenv('BACKUP_CLOCK') == 'true' else os.environ['GITHUB_EVENT_NAME']
+    run = due(now, last, event)
     print('Tarama gerekli' if run else 'Yakın zamanda tarandı, yedek deneme atlandı')
     if last and now-last > 1800:
         print(f'::warning::Son başarılı taramadan beri {int((now-last)/60)} dakika geçti')
