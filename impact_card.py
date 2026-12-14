@@ -81,14 +81,15 @@ def render_card(item,x,path="news.png"):
         d.rounded_rectangle((635,11,965,64),12,fill="#AD283B")
         d.text((800,37),"KRİTİK GELİŞME",font=font(25,"bold"),fill="white",anchor="mm")
     stamp = datetime.fromtimestamp(item["stamp"],ZoneInfo("Europe/Istanbul")).strftime("%d.%m.%Y   •   %H:%M TSİ")
-    d.text((1544,25),stamp,font=font(22,"regular"),fill=paper,anchor="rt")
+    d.text((1544,25),"Kaynak saati  /  "+stamp,font=font(22,"regular"),fill=paper,anchor="rt")
     label = THEMES.get(x.get("category"),THEMES["macro"])[0]
     d.line((58,119,101,119),fill=gold,width=4)
     d.text((118,106),label,font=font(24,"bold"),fill=gold,anchor="lt")
     from event_desk import card_facts
     facts=card_facts(item,x)
-    if facts and category in ("energy","turkey","centralbank","crypto") and len(facts)<=3:
-        typeset(d,x["headline"],(57,154,909,401),61,28,"display","#FFFAF0",True)
+    session=x.get("series")=="Piyasa açılış ve kapanışları" or x.get("observed_move")
+    if facts and category in ("energy","turkey","centralbank","crypto","equities") and len(facts)<=3:
+        typeset(d,("BIST 100  /  "+facts[0][0] if session and x["products"][0]["asset"]=="BIST 100" else x["headline"]),(57,154,909,401),61,28,"display","#FFFAF0",True)
         # Stack verified figures on a photo-backed rail in policy and commodity editions.
         top=421-103*len(facts)
         for index,(name,value) in enumerate(facts):
@@ -112,7 +113,7 @@ def render_card(item,x,path="news.png"):
     products=x["products"]
     d.rectangle((0,544,1599,1102),fill="#F3F1E9")
     d.rectangle((52,535,196,546),fill="#D8AF6C")
-    d.text((57,573),{"energy":"Enerji ve arz dengesi","crypto":"Kripto varlıklara etkisi","centralbank":"Kararın piyasa etkisi","equities":"Şirket ve değerleme","impact":"Veri sonrası tepki","turkey":"Türkiye piyasa etkisi"}.get(x.get("category"),"Piyasa etkisi"),font=font(49,"display"),fill=ink,anchor="lt")
+    d.text((57,573),{"energy":"Enerji ve arz dengesi","crypto":"Kripto varlıklara etkisi","centralbank":"Kararın piyasa etkisi","equities":"Endeks ve piyasa genişliği" if session else "Hisse piyasasına etkisi","impact":"Veri sonrası tepki","turkey":"Türkiye piyasa etkisi"}.get(x.get("category"),"Piyasa etkisi"),font=font(49,"display"),fill=ink,anchor="lt")
     d.text((1538,593),"KOŞULLU GÖRÜNÜM",font=font(20,"bold"),fill=muted,anchor="rt")
     # Use the verified story summary to put the analyst's interpretation in context.
     summary = " ".join(str(x.get("text") or "").split())
@@ -144,6 +145,7 @@ def render_card(item,x,path="news.png"):
         color={"yükseliş":"#12654D","düşüş":"#983F38","belirsiz":"#805920"}[direction]
         arrow={"yükseliş":"↑","düşüş":"↓","belirsiz":"↔"}[direction]
         label={"yükseliş":"Yukarı eğilim","düşüş":"Aşağı eğilim","belirsiz":"Yön belirsiz"}[direction]
+        if session: label="Gerçekleşen hareket"
         mid=y+step//2
         panel = {"yükseliş":"#E0EEE6","düşüş":"#F4E5E0","belirsiz":"#EFE6D4"}[direction]
         d.rounded_rectangle((57,y+8,657,y+step-8),radius=18,fill=panel)
@@ -157,7 +159,13 @@ def render_card(item,x,path="news.png"):
         if len(products)==1:
             explanation_top = y + 98
             d.text((718,y+54),"FİYATLAMAYI NE BELİRLER?",font=font(24,"bold"),fill=color,anchor="lt")
-        typeset(d,product["reason"],(718,explanation_top,1535,y+step-10),44 if len(products)==1 else 32,20,"regular",ink,True)
+        if len(products)==1 and product["asset"]=="BIST 100" and session:
+            typeset(d,product["reason"],(718,explanation_top,1535,y+226),36,21,"regular",ink,True)
+            d.line((718,y+238,1535,y+238),fill="#BDC4BF",width=2)
+            d.text((718,y+260),"İZLENECEK GÖSTERGELER",font=font(22,"bold"),fill=muted,anchor="lt")
+            typeset(d,"Yükselen ve düşen hisse sayıları ile sektörlerin işlem hacmi, hareketin ne kadar yaygın olduğunu gösterir.",(718,y+300,1535,y+step-8),29,20,"regular",ink,True)
+        else:
+            typeset(d,product["reason"],(718,explanation_top,1535,y+step-10),44 if len(products)==1 else 32,20,"regular",ink,True)
     d.rectangle((0,1102,1599,1199),fill=ink)
     d.rectangle((58,1133,65,1170),fill=gold)
     typeset(d,x["question"],(92,1112,1533,1190),31,22,"bold",paper,True)

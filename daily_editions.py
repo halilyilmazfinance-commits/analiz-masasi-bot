@@ -105,4 +105,18 @@ def publish_edition(s,save,entry,now):
     record=dict(title=body.split("\n")[0],headline=body.split("\n")[0],url="",time=now,
                 source="Analiz Masası",kind="eğitim" if kind.startswith("ders-") else "tepki" if kind.startswith("tepki-") else "veri analizi" if kind.startswith("analiz-") else "özet",
                 series=kind,category="macro",cta="yok",products=[],image=False,tags=[],evidence=refs)
-    return submit(s,save,ident,body,"",channel(s,save),record)
+    assets=""
+    if kind.startswith("tepki-"):
+        event=next((e for e in s.get("events",[]) if "tepki-"+str(e.get("post_id"))==kind),None)
+        if event:
+            from publisher import image_asset
+            from reaction_card import reaction_card
+            asset=body.split(" • ")[0]
+            try:
+                path="reaction.png"
+                reaction_card(event,path,asset)
+                assets=image_asset(s,save,path,ident,now)
+            except Exception as err:
+                print("Tepki kartı hazırlanamadı",type(err).__name__)
+            record["image"]=bool(assets)
+    return submit(s,save,ident,body,assets,channel(s,save),record)

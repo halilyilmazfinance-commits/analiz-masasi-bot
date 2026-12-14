@@ -11,9 +11,13 @@ DAY=86400
 def local(t):
     return datetime.fromtimestamp(t,TR)
 
+def realized(e):
+    return e.get("observed_move") or e.get("series") in ("Piyasa açılış ve kapanışları","Piyasa hareketi")
+
 def lessons(state):
     by_asset=defaultdict(list)
     for e in state.get("events",[]):
+        if realized(e): continue
         for asset,row in e.get("observed",{}).items():
             if row.get("hit") is not None:
                 by_asset[asset].append(row["hit"])
@@ -72,12 +76,12 @@ CRYPTO={"BTCUSD":"BTC-USD","ETHUSD":"ETH-USD","Bitcoin":"BTC-USD","Ethereum":"ET
 def candles(asset,start):
     if asset in CRYPTO:
         url="https://api.exchange.coinbase.com/products/"+CRYPTO[asset]+"/candles"
-        resp=requests.get(url,params=dict(start=start,end=start+1860,granularity=60),timeout=(5,15))
+        resp=requests.get(url,params=dict(start=start,end=start+3660,granularity=60),timeout=(5,15))
         resp.raise_for_status()
         return {int(r[0]):r[4] for r in resp.json()},"Coinbase"
     symbol=FX[asset]
     resp=requests.get("https://query1.finance.yahoo.com/v8/finance/chart/"+symbol,
-        headers={"User-Agent":"Mozilla/5.0"},params=dict(period1=start,period2=start+1860,interval="1m"),timeout=(5,15))
+        headers={"User-Agent":"Mozilla/5.0"},params=dict(period1=start,period2=start+3660,interval="1m"),timeout=(5,15))
     resp.raise_for_status()
     r=resp.json()["chart"]["result"][0]
     if r["meta"]["symbol"]!=symbol:
@@ -87,33 +91,38 @@ def candles(asset,start):
 def measure(state,now,fetch=candles):
     remaining=2
     for e in reversed(state.get("events",[])):
-        if e.get("kind")!="haber" or not e.get("link") or not 1860<=now-e["time"]<=7200:
+        if e.get("kind")!="haber" or not e.get("link") or not 960<=now-e["time"]<=10800:
             continue
         # First full minute after confirmation, then its close and the close 30 min later.
         start=int(e["time"]//60+1)*60
-        if now<start+1920:
-            continue
+        due=[n for n in (15,30,60) if now>=start+60*(n+1)]
         for p in e.get("products",[]):
             asset=p["asset"]
             if asset not in FX and asset not in CRYPTO:
                 continue
-            if asset in e.get("observed",{}) or not remaining or now<e.get("retry_price",{}).get(asset,0):
+            hist=e.setdefault("windows",{}).setdefault(asset,{})
+            missing=[n for n in due if str(n) not in hist]
+            if not missing or not remaining or now<e.get("retry_price",{}).get(asset,0):
                 continue
             remaining-=1
-            e.setdefault("retry_price",{})[asset]=now+1200
+            e.setdefault("retry_price",{})[asset]=now+840
             try:
                 prices,provider=fetch(asset,start)
-                a,b=float(prices[start]),float(prices[start+1800])
-                if not 0<a or not 0<b or not isfinite(a+b):
-                    continue
-                change=round((b/a-1)*100,4)
-                if abs(change)>30:
-                    continue
+                a=float(prices[start])
+                if not isfinite(a) or a<=0: continue
             except (requests.RequestException,ValueError,TypeError,KeyError,IndexError,AttributeError):
                 continue
             sign={"yükseliş":1,"düşüş":-1}.get(p["direction"])
-            e.setdefault("observed",{})[asset]=dict(start=start+60,end=start+1860,first=a,last=b,
-                provider=provider,change=change,hit=change*sign>0 if sign else None)
+            if realized(e): sign=None
+            for n in missing:
+                try: b=float(prices[start+n*60])
+                except (ValueError,KeyError,TypeError): continue
+                if b<=0 or not isfinite(b): continue
+                change=round((b/a-1)*100,4)
+                if abs(change)>30: continue
+                hist[str(n)]=dict(start=start+60,end=start+60*(n+1),first=a,last=b,
+                    provider=provider,change=change,hit=change*sign>0 if sign else None)
+                if n==30: e.setdefault("observed",{})[asset]=hist["30"]
 
 LESSONS=[
 "Ekonomi okulu • Enflasyon\nAylık TÜFE bir önceki ayla, yıllık TÜFE geçen yılın aynı ayıyla karşılaştırılır. Yıllık oran düşerken fiyatlar aylık bazda artabilir. İki oranı okurken karşılaştırma dönemine bakın.",
@@ -145,7 +154,7 @@ def extra(s,now,budget,education=False):
         if key in s.get("seen",{}):
             continue
         for asset,row in e["observed"].items():
-            if abs(row["change"])<.15 or local(row["start"]).date()!=local(now).date():
+            if abs(row["change"])<(.10 if asset=="BIST 100" else .15) or local(row["start"]).date()!=local(now).date():
                 continue
             pct=("%+.2f"%row["change"]).replace(".",",")
             body=f'{asset} • Yayın sonrası 30 dakika\n{local(row["start"]):%H:%M}–{local(row["end"]):%H:%M} TSİ aralığında değişim {pct[0]}%{pct[1:]}.\nKaynak {row["provider"]}. Fiyat hareketi tek başına haberin etkisini kanıtlamaz.'
@@ -185,7 +194,7 @@ def supervise(s,now,notify):
     if due:
         attempts.update({k:now for k in due})
         notify("Analiz Masası • Sistem takibi\n"+"\n".join(issues[k] for k in due))
-    return gap>=14400
+    return gap>=7200
 
 def recover(s,sources,now):
     # Do not count retired feed endpoints as active sources.
@@ -221,7 +230,7 @@ def dashboard(s,now):
     editors=Counter(e.get("editor") for e in events if e.get("editor"))
     parts.append(table("Editör · yayın sayısı / son tarama",[(k,str(editors[k])+" / "+s.get("local_editor_status",{}).get(k,{}).get("status","—")) for k in sorted(set(editors)|set(s.get("local_editor_status",{})))]))
     hist=lessons(s)
-    eligible=Counter(p["asset"] for e in events if e.get("kind")=="haber" and now-e["time"]>=1980 for p in e.get("products",[]) if p["direction"]!="belirsiz")
+    eligible=Counter(p["asset"] for e in events if e.get("kind")=="haber" and not realized(e) and now-e["time"]>=1980 for p in e.get("products",[]) if p["direction"]!="belirsiz")
     parts.append(table("30 dk · uyum / ölçülen / toplam",[(a,f"{sum(hist[a])} / {len(hist[a])} / {n}") for a,n in eligible.items()]))
     rows=[]
     for week in (0,1):
@@ -233,4 +242,7 @@ def dashboard(s,now):
     rows.append(("Takipçi değişimi",samples[-1]["count"]-samples[0]["count"] if len(samples)>1 else "Ölçüm yok"))
     parts.append(table("Son iki 7 günlük dönem",rows))
     parts.append(table("Kaynak · durum / ardışık hata",[(k,str(v.get("status"))+" / "+str(v.get("failures",0))) for k,v in s.get("sources",{}).items()]))
+    parts.append(table("Yayın denetimi",[(e.get("headline","")[:65],e.get("delivery_check","Ölçülmedi")) for e in today[::-1]]))
+    parts.append(table("Fiyat değişimi · 15 / 30 / 60 dakika",[(a+" · "+local(e["time"]).strftime("%d.%m %H:%M")," / ".join(("%+.2f%%"%h[n]["change"]) if n in h else "—" for n in ("15","30","60"))) for e in reversed(events) for a,h in e.get("windows",{}).items()][:40]))
+    parts.append(table("Makale taraması",s.get("article_scan",{}).items()))
     return '<style>.desk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:20px}.desk section{background:#192b40;border-radius:16px;padding:18px;max-height:420px;overflow:auto}.desk h2{color:#92ded1;font-size:18px}.desk td:last-child{text-align:right;color:#f7d18e}</style><h1>Analiz Masası · Yayın paneli</h1><div class="desk">'+"".join(parts)+"</div>"

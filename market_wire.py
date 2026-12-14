@@ -26,9 +26,9 @@ def extract(sentence):
         phase="açılış" if opening else "kapanış"
         direction="yükseliş" if up else "düşüş"
         headline=f"BIST 100 %{pct} {direction}le {level} puandan "+("açıldı" if opening else "kapandı")
-        body=f"Endeks önceki kapanışa göre %{pct} "+("yükseldi." if up else "geriledi.")
-        reason=("Alımlar daha fazla hisseye yayılırsa yükseliş güçlenebilir." if up else
-                "Satışlar daha fazla hisseye yayılırsa baskı sürebilir.")
+        body=("Endeks önceki kapanışın üzerinde " if up else "Endeks önceki kapanışın altında ")+("açıldı." if opening else "kapandı.")
+        reason=("Alımlar birkaç hisseyle sınırlı kalırsa yükseliş kırılgan olabilir." if up else
+                "Satışlar yüksek hacimle daha fazla hisseye yayılırsa baskı sürebilir.")
         facts=[(phase.capitalize(),level),("Değişim",("+" if up else "−")+"%"+pct)]
         return ("bist-"+phase,direction,pct,level),("BIST 100","equities",headline,body,reason,"BIST 100 hareketinin kalıcı olması için hangi sektör öne çıkmalı?",facts)
     for asset,(pat,category,bull,bear,question) in PRODUCTS.items():

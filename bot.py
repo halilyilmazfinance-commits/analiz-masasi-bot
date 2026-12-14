@@ -95,7 +95,8 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
     all_items = items
     from market_wire import shortlist as grouped_shortlist
     noise=re.compile(r"ilk 11|maçının|maçı canlı|şampiyonlar ligi|konferans ligi|futbolcu",re.I)
-    items = grouped_shortlist([i for i in items if not noise.search(i["title"])])
+    from context_editor import selection
+    items = selection([i for i in items if not noise.search(i["title"])],grouped_shortlist)
     if not items:
         return {}
     prompt = Path("editorial.txt").read_text(encoding="utf8")
@@ -168,6 +169,9 @@ def main():
     s=json.loads(STATE.read_text(encoding="utf8")) if STATE.exists() else {"seen":{},"calls":[]}
     try:
         result = _main(s)
+        from desk import measure
+        if s.get("price_scan")!=NOW:
+            measure(s,time.time())
         previous = s.get('scan_clock', {}).get('started')
         s['scan_clock'] = dict(started=NOW, finished=time.time(),
                                gap_seconds=round(NOW-previous) if previous else None,
@@ -193,6 +197,11 @@ def _main(s):
         reconcile(s,save)
     from operations import update_calendar, alerts, daily_budget
     alerts(s,notify,save,NOW)
+    for event in reversed(s["events"][-25:]):
+        if event.get("delivery_check","").startswith("Uyuşmazlık") and not event.get("delivery_alert"):
+            event["delivery_alert"]=NOW
+            notify("X yayın denetimi • "+event["delivery_check"]+" "+event.get("link",""))
+            break
     from engagement import candidate, publish_candidate
     update_calendar(s,NOW)
     if s.get("last_receipt") and s.get("notified_receipt")!=s["last_receipt"] and NOW>=s.get("private_delivery_after",0):
@@ -228,13 +237,18 @@ def _main(s):
                 save(s)
                 return
     if items:
+        if not s.get("pending") and NOW-max(s.get("last_submit",0),s.get("last_sent",0))>=900:
+            from context_editor import expand
+            expand(s,items,NOW)
         news(s,items)
         items=[]
         if s.get("pending") or s.get("last_submit",0)>=NOW:
             return
     if not any(v.get("status")=="ok" and v.get("checked",0)>=NOW-1800 for v in s.get("sources",{}).values()):
         return
+
     desk.measure(s,time.time())
+    s["price_scan"]=NOW
     now=time.time()
     engagement=candidate(s,now,budget)
     if engagement:
@@ -339,6 +353,8 @@ def news(s,items=None):
         yield from ordered(local_stream(),by_id,s)
         from market_wire import drafts as wire_drafts
         yield from traced("Çapraz piyasa teyidi",lambda:wire_drafts(items,NOW))
+        from context_editor import drafts as contextual
+        yield from traced("Yerel metin analizi",lambda:contextual(items))
         online = editorial(s, items, kind, cta, allow_local=False)
         if online:
             yield "Gemini", online
@@ -430,6 +446,7 @@ def news(s,items=None):
     x["interval"]=interval
     trace_record(s,item,label,'seçildi','Yayın öncesi medya ve kota kontrolü',NOW)
     if publish(s,save,item,x):
+        s["last_news_scan"]=dict(time=NOW,reasons=["Buffer gönderimi kaydedildi"])
         print("Buffer gönderimi kaydedildi.")
         reconcile(s,save)
         collect_metrics(s,save,NOW)
@@ -449,4 +466,3 @@ if __name__=="__main__":
         print("Bot stopped:",type(e).__name__, str(e) if isinstance(e,RuntimeError) else "Details withheld to protect credentials")
         send_admin("Analiz Masası hata: "+type(e).__name__+" "+(str(e) if isinstance(e,RuntimeError) else "")+"; GitHub Actions kontrol edilmeli.")
         raise SystemExit(1)
-

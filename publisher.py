@@ -44,6 +44,30 @@ def channel(s,save):
     save(s)
     return matches[0]
 
+def image_asset(s,save,path,ident,now):
+    if os.getenv("CLOUDINARY_FREE_TIER")!="true": return ""
+    assets=""
+    cloud=os.environ["CLOUDINARY_CLOUD_NAME"]
+    key=os.environ["CLOUDINARY_API_KEY"]
+    secret=os.environ["CLOUDINARY_API_SECRET"]
+    ts=str(int(now))
+    pid="analiz-masasi/"+ident
+    sig=hashlib.sha1(("public_id="+pid+"&timestamp="+ts+secret).encode()).hexdigest()
+    from media_budget import upload_limit
+    limit=upload_limit(s,now)
+    if not limit or not reserve(s,save,"uploads",[(30*DAY,limit)]):
+        raise ValueError("Media budget")
+    with open(path,"rb") as f:
+        r=requests.post("https://api.cloudinary.com/v1_1/"+cloud+"/image/upload",data={"public_id":pid,"timestamp":ts,"api_key":key,"signature":sig},files={"file":f},timeout=35)
+    if r.status_code==429:
+        s["uploads_after"]=cooldown(r)
+        save(s)
+    if r.ok:
+        url=r.json().get("secure_url","")
+        if url.startswith("https://"): assets=",assets:[{image:{url:"+json.dumps(url)+"}}]"
+    return assets
+
+
 def publish(s,save,item,x):
     now=time.time()
     if s.get("pending"): return False
@@ -71,24 +95,7 @@ def publish(s,save,item,x):
         if os.getenv("CLOUDINARY_FREE_TIER")!="true":
             raise ValueError("Text edition")
         path=render_card(item,x)
-        cloud=os.environ["CLOUDINARY_CLOUD_NAME"]
-        key=os.environ["CLOUDINARY_API_KEY"]
-        secret=os.environ["CLOUDINARY_API_SECRET"]
-        ts=str(int(now))
-        pid="analiz-masasi/"+item["id"]
-        sig=hashlib.sha1(("public_id="+pid+"&timestamp="+ts+secret).encode()).hexdigest()
-        from media_budget import upload_limit
-        limit=upload_limit(s,now)
-        if not limit or not reserve(s,save,"uploads",[(30*DAY,limit)]):
-            raise ValueError("Media budget")
-        with open(path,"rb") as f:
-            r=requests.post("https://api.cloudinary.com/v1_1/"+cloud+"/image/upload",data={"public_id":pid,"timestamp":ts,"api_key":key,"signature":sig},files={"file":f},timeout=35)
-        if r.status_code==429:
-            s["uploads_after"]=cooldown(r)
-            save(s)
-        if r.ok:
-            url=r.json().get("secure_url","")
-            if url.startswith("https://"): assets=",assets:[{image:{url:"+json.dumps(url)+"}}]"
+        assets=image_asset(s,save,path,item["id"],now)
     except Exception: print("Media unavailable; text fallback")
     available=[v for v in (full,compact) if v] if assets else []
     if not available:
@@ -106,6 +113,7 @@ def publish(s,save,item,x):
                 evidence=[ref["id"] for ref in x["evidence"]])
     from event_desk import card_facts
     record["facts"]=card_facts(item,x)
+    record.update(observed_move=bool(x.get("observed_move") or x.get("series")=="Piyasa açılış ve kapanışları"))
     record.update(editor=x.get("editor",""),priority=x.get("priority"),comparisons=x.get("comparisons",[]))
     record.update(story_key=x.get("story_key"),confirmed_at=x.get("confirmed_at"),followup=bool(x.get("followup")))
     if x.get("scheduled_release"):
@@ -117,9 +125,10 @@ def publish(s,save,item,x):
 def submit(s,save,event_id,text,assets,c,record,critical=False):
     now=time.time()
     # Persist intent BEFORE mutation. Never automatically retry an uncertain submission.
+    record["submitted_text"]=text
     s["pending"]={"event":event_id,"started":now,"text":text,"record":record,"critical":critical,"phase":"prepared"}
     save(s)
-    query="mutation{createPost(input:{text:"+json.dumps(text,ensure_ascii=False)+",channelId:"+json.dumps(c["id"])+",schedulingType:automatic,mode:shareNow"+assets+"}){... on PostActionSuccess{post{id status sentAt externalLink}} ... on MutationError{message}}}"
+    query="mutation{createPost(input:{text:"+json.dumps(text,ensure_ascii=False)+",channelId:"+json.dumps(c["id"])+",schedulingType:automatic,mode:shareNow"+assets+"}){... on PostActionSuccess{post{id status sentAt externalLink text assets{__typename}}} ... on MutationError{message}}}"
     result=gql(s,save,query)["createPost"]
     if not result.get("post"):
         s["pending"]=None
@@ -150,6 +159,8 @@ def confirm(s,post,save):
     pending=s["pending"]
     record=pending.get("record",{})
     if record:
+        from verification import verify
+        verify(record,post)
         if record.get("scheduled_release"):
             record["release_to_x_seconds"]=round(stamp-record["scheduled_release"])
         s.setdefault("events",[]).append(dict(record,time=stamp,post_id=post["id"],link=link))
@@ -182,7 +193,7 @@ def reconcile(s,save):
     p["check_after"]=now+(3600 if now-p["started"]>3600 else 900)
     save(s)
     c=channel(s,save)
-    fields="id status sentAt externalLink text"
+    fields="id status sentAt externalLink text assets{__typename}"
     if p.get("post_id"):
         node=gql(s,save,"{post(input:{id:"+json.dumps(p["post_id"])+"}){"+fields+"}}")["post"]
         if node and node.get("status")=="failed":
@@ -194,4 +205,3 @@ def reconcile(s,save):
     q="{posts(first:50,input:{organizationId:"+json.dumps(c["org"])+",filter:{channelIds:["+json.dumps(c["id"])+"]}}){edges{node{"+fields+"}}}}"
     rows=[e["node"] for e in gql(s,save,q)["posts"]["edges"] if e["node"].get("text")==p.get("text")]
     return len(rows)==1 and confirm(s,rows[0],save)
-

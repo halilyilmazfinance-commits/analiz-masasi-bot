@@ -14,13 +14,16 @@ def collect_metrics(s,save,now):
     save(s)
     if sum(now-t<30*DAY for t in s.get("calls",[]))>=700:
         return
-    query="{posts(first:50,input:{organizationId:"+json.dumps(c["org"])+",filter:{status:[sent],channelIds:["+json.dumps(c["id"])+"]}}){edges{node{id metrics{type value unit} metricsUpdatedAt}}}}"
+    query="{posts(first:50,input:{organizationId:"+json.dumps(c["org"])+",filter:{status:[sent],channelIds:["+json.dumps(c["id"])+"]}}){edges{node{id text assets{__typename} metrics{type value unit} metricsUpdatedAt}}}}"
     try:
         rows=gql(s,save,query)["posts"]["edges"]
         indexed={e.get("post_id"):e for e in s["events"] if e.get("post_id")}
         for row in rows:
             node=row["node"]
             event=indexed.get(node["id"])
+            if event is not None:
+                from verification import verify
+                verify(event,node)
             if event is None or not node.get("metricsUpdatedAt"):
                 continue
             values={m["type"].lower():m["value"] for m in node.get("metrics") or [] if type(m.get("value")) in (float,int) and m["value"]>=0}

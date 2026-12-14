@@ -6,6 +6,7 @@ from quality import within_x_limit
 # An asset may be discussed only when the evidence identifies it or a recognized transmission channel.
 # Each rule lists source anchors, a second set of anchors for the rationale, and relevant tag candidates.
 RULES={
+ "İhracatçı hisseleri":("ihracat rekor|ihracat art","marj|maliyet|satış|kâr","İhracat DışTicaret Sanayi HisseSenedi Türkiye"),
  "XAUUSD":("altın|gold|bullion|real yield|reel faiz","altın|ons|getiri|faiz|dolar|talep","Altın OnsAltın XAUUSD DeğerliMetaller Emtia"),
  "XAGUSD":("gümüş|silver","gümüş|sanayi|talep|arz","Gümüş XAGUSD DeğerliMetaller Emtia"),
  "EURUSD":("euro area|eurozone|key ecb interest rates|ecb|avrupa merkez bankası|euro/dolar|eurusd|avro bölgesi","avro|euro|faiz|dolar|getiri|politika","EURUSD Euro Döviz Forex"),
@@ -110,7 +111,8 @@ def build(item,x,preferred=()):
             # rather than an intermediate variable such as falling yields.
             if re.search(re.escape(asset)+r"\s+(?:fiyatı\s+)?(?:düşebilir|zayıflayabilir|yükselebilir|güçlenebilir)",reason,re.I):
                 raise FormatError("Ürün yönü ile gerekçe çelişiyor")
-        reasons.append(f"{DISPLAY.get(asset,asset)} {DIRECTIONS[direction]}  {reason.rstrip('.')}.")
+        phase="Gerçekleşen • " if x.get("observed_move") or x.get("series")=="Piyasa açılış ve kapanışları" else ""
+        reasons.append(f"{phase}{DISPLAY.get(asset,asset)} {DIRECTIONS[direction]}  {reason.rstrip('.')}.")
         tags.extend(pool.split())
     if not question.endswith("?") or question.count("?")!=1 or len(question.split())<4 or not roots(question)&roots(data+" "+" ".join(used)):
         raise FormatError("Soru güncel olay veya ürüne özgü olmalı")
@@ -136,4 +138,3 @@ def build(item,x,preferred=()):
     compact=fit(short+" • Gerekçe görselde.")
     if not full and not compact: raise FormatError("Zorunlu alanlar X sınırına sığmıyor")
     return full,compact
-
