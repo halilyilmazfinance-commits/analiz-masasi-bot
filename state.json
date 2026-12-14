@@ -3232,7 +3232,8 @@
     1797208960.1584666,
     1797209848.7677772,
     1797209857.2556686,
-    1797210748.4723678
+    1797210748.4723678,
+    1797210756.8647985
   ],
   "gemini_after": 1796752376.5823908,
   "alert_levels": {
@@ -3425,7 +3426,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797210754.0289867
+      "checked_at": 1797210756.8648438
     },
     "ecb:2026-12-17": {
       "name": "ECB policy decision",
@@ -3436,7 +3437,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797210754.0289867
+      "checked_at": 1797210756.8648438
     }
   },
   "last_editor_model": "gemini-3.1-flash-lite",
@@ -6355,6 +6356,13 @@
           "reason": "Editör uygun taslak üretmedi",
           "retry_at": 1797210736.7490306,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Gemini": {
+          "time": 1797210736.1119156,
+          "status": "reddedildi",
+          "reason": "Metin doğrulama veya önem puanı",
+          "retry_at": 1797211636.1119156,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         }
       },
       "history": [
@@ -6469,11 +6477,27 @@
           "retry_at": 1797206864.0396717,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Yayın planı"
+        },
+        {
+          "time": 1797210736.1119156,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797211636.1119156,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
+        },
+        {
+          "time": 1797210736.1119156,
+          "status": "reddedildi",
+          "reason": "Metin doğrulama veya önem puanı",
+          "retry_at": 1797211636.1119156,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
         }
       ],
       "time": 1797210736.1119156,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "reddedildi",
+      "reason": "Metin doğrulama veya önem puanı",
       "retry_at": 1797211636.1119156,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
