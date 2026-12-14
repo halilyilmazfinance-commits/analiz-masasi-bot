@@ -188,11 +188,17 @@ def supervise(s,now,notify):
     return gap>=14400
 
 def recover(s,sources,now):
-    # Extra independent publishers remain subject to normal origin and evidence checks.
-    if s.get("recovery") or any(v.get("failures",0)>=3 for v in s.get("sources",{}).values()):
+    # Do not count retired feed endpoints as active sources.
+    s.get("sources",{}).pop("ECB konuşmaları",None)
+    backup_names={"Fed para politikası","ECB istatistikleri"}
+    # Feeds from the same institution retain a shared owner for evidence checks.
+    if s.get("recovery") or any(v.get("failures",0)>=3 for k,v in s.get("sources",{}).items() if k not in backup_names):
         sources.extend([
             dict(name="Fed para politikası",host="federalreserve.gov",url="https://www.federalreserve.gov/feeds/press_monetary.xml",owner="Federal Reserve",primary=True),
-            dict(name="ECB konuşmaları",host="ecb.europa.eu",url="https://www.ecb.europa.eu/rss/speeches.html",owner="ECB",primary=True)])
+            dict(name="ECB istatistikleri",host="ecb.europa.eu",url="https://www.ecb.europa.eu/rss/statpress.html",owner="ECB",primary=True)])
+    else:
+        for name in backup_names:
+            s.get("sources",{}).pop(name,None)
     return sources
 
 def dashboard(s,now):
