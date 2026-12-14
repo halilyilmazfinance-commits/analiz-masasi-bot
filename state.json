@@ -8941,7 +8941,7 @@
       "Editör uygun taslak üretmedi": 62,
       "Bağımsız teyit eksik": 4,
       "Metin doğrulama veya önem puanı": 11,
-      "Asgari yayın aralığı": 11,
+      "Asgari yayın aralığı": 12,
       "teyitli": 2,
       "tekrar": 25
     }
@@ -8957,9 +8957,9 @@
   },
   "editor_status": "gemini-3.5-flash-lite uygun taslak yok",
   "last_news_scan": {
-    "time": 1797251666.7676644,
+    "time": 1797252329.083837,
     "reasons": [
-      "Buffer gönderimi kaydedildi"
+      "Asgari yayın aralığı"
     ]
   },
   "release_monitor": {
@@ -9015,7 +9015,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797252341.4012513
+      "checked_at": 1797252345.537254
     },
     "ecb:2026-12-17": {
       "name": "ECB policy decision",
@@ -9026,7 +9026,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797252341.4012513
+      "checked_at": 1797252345.537254
     }
   },
   "last_editor_model": "gemini-3.5-flash-lite",
@@ -12708,6 +12708,13 @@
           "reason": "Editör değerlendirmesi bekleniyor",
           "retry_at": 1797253229.083837,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Yayın planı": {
+          "time": 1797252329.083837,
+          "status": "bekliyor",
+          "reason": "Asgari yayın aralığı",
+          "retry_at": 1797253229.083837,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         }
       },
       "history": [
@@ -12718,11 +12725,19 @@
           "retry_at": 1797253229.083837,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Tarama"
+        },
+        {
+          "time": 1797252329.083837,
+          "status": "bekliyor",
+          "reason": "Asgari yayın aralığı",
+          "retry_at": 1797253229.083837,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797252329.083837,
-      "status": "bulundu",
-      "reason": "Editör değerlendirmesi bekleniyor",
+      "status": "bekliyor",
+      "reason": "Asgari yayın aralığı",
       "retry_at": 1797253229.083837,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
@@ -13410,6 +13425,506 @@
       "reason": "Aynı olay yayımlandı",
       "retry_at": null,
       "retry_condition": "Yalnızca yeni ve teyitli bilgi veya düzeltme geldiğinde"
+    },
+    "bfae9ad8d5b8a50058621c611dc76a2477b9b13062845a94e03c43877361a6d7": {
+      "id": "bfae9ad8d5b8a50058621c611dc76a2477b9b13062845a94e03c43877361a6d7",
+      "title": "Süpermarketlerin soğutmalarını bozdular, 15 yangın çıkardılar: AB'den o isimlere sert yaptırım!",
+      "url": "https://www.milliyet.com.tr/dunya/supermarketlerin-sogutmalarini-bozdular-15-yangin-cikardilar-abden-o-isimlere-sert-yaptirim-7721509",
+      "source": "Milliyet Ekonomi",
+      "stamp": 1797250468,
+      "first_seen": 1797251238.0538926,
+      "editors": {
+        "Tarama": {
+          "time": 1797251238.0538926,
+          "status": "bulundu",
+          "reason": "Editör değerlendirmesi bekleniyor",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Dış denge editörü": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Türkiye politika masası": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Teyit masası": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Veri teyidi": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Büyüme verisi": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Piyasa tepkisi": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Yerel editör": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Veri editörü": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Faiz karar editörü": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Fon ve enerji editörü": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Takvim editörü": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Enerji ticareti": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Çapraz piyasa teyidi": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Yayın planı": {
+          "time": 1797252329.083837,
+          "status": "bekliyor",
+          "reason": "Asgari yayın aralığı",
+          "retry_at": 1797253229.083837,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        }
+      },
+      "history": [
+        {
+          "time": 1797251238.0538926,
+          "status": "bulundu",
+          "reason": "Editör değerlendirmesi bekleniyor",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Tarama"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Dış denge editörü"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Türkiye politika masası"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Teyit masası"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Veri teyidi"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Büyüme verisi"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Piyasa tepkisi"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yerel editör"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Veri editörü"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Faiz karar editörü"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Fon ve enerji editörü"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Takvim editörü"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Enerji ticareti"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Çapraz piyasa teyidi"
+        },
+        {
+          "time": 1797251238.0538926,
+          "status": "bekliyor",
+          "reason": "Editör uygun taslak üretmedi",
+          "retry_at": 1797252138.0538926,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yayın planı"
+        },
+        {
+          "time": 1797252329.083837,
+          "status": "bekliyor",
+          "reason": "Asgari yayın aralığı",
+          "retry_at": 1797253229.083837,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yayın planı"
+        }
+      ],
+      "time": 1797252329.083837,
+      "status": "bekliyor",
+      "reason": "Asgari yayın aralığı",
+      "retry_at": 1797253229.083837,
+      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+    },
+    "751add08b38292b549970c58cbd1623ee24aea678d1338b4ab03935c48ce8907": {
+      "id": "751add08b38292b549970c58cbd1623ee24aea678d1338b4ab03935c48ce8907",
+      "title": "AB'den siber saldırılar nedeniyle İranlı 3 kişi ve bir kuruluşa yaptırım",
+      "url": "https://www.aa.com.tr/tr/ekonomi/abden-siber-saldirilar-nedeniyle-iranli-3-kisi-ve-bir-kurulusa-yaptirim/4158317",
+      "source": "Anadolu Ajansı Ekonomi",
+      "stamp": 1797249496,
+      "first_seen": 1797250344.033229,
+      "editors": {
+        "Tarama": {
+          "time": 1797250344.033229,
+          "status": "bulundu",
+          "reason": "Editör değerlendirmesi bekleniyor",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Dış denge editörü": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Türkiye politika masası": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Teyit masası": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Veri teyidi": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Büyüme verisi": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Piyasa tepkisi": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Yerel editör": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Veri editörü": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Faiz karar editörü": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Fon ve enerji editörü": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Takvim editörü": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Enerji ticareti": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Çapraz piyasa teyidi": {
+          "time": 1797251666.7676644,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797252566.7676644,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Yayın planı": {
+          "time": 1797252329.083837,
+          "status": "bekliyor",
+          "reason": "Asgari yayın aralığı",
+          "retry_at": 1797253229.083837,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        }
+      },
+      "history": [
+        {
+          "time": 1797250344.033229,
+          "status": "bulundu",
+          "reason": "Editör değerlendirmesi bekleniyor",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Tarama"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Dış denge editörü"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Türkiye politika masası"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Teyit masası"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Veri teyidi"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Büyüme verisi"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Piyasa tepkisi"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yerel editör"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Veri editörü"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Faiz karar editörü"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Fon ve enerji editörü"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Takvim editörü"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Enerji ticareti"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "taslak yok",
+          "reason": "Yayına uygun taslak sunmadı",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Çapraz piyasa teyidi"
+        },
+        {
+          "time": 1797250344.033229,
+          "status": "bekliyor",
+          "reason": "Editör uygun taslak üretmedi",
+          "retry_at": 1797251244.033229,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yayın planı"
+        },
+        {
+          "time": 1797252329.083837,
+          "status": "bekliyor",
+          "reason": "Asgari yayın aralığı",
+          "retry_at": 1797253229.083837,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yayın planı"
+        }
+      ],
+      "time": 1797252329.083837,
+      "status": "bekliyor",
+      "reason": "Asgari yayın aralığı",
+      "retry_at": 1797253229.083837,
+      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
     "84d490151906f176a345f95399239666886066c9cab09d6446a2f8f882f6e29f": {
       "id": "84d490151906f176a345f95399239666886066c9cab09d6446a2f8f882f6e29f",
@@ -26113,248 +26628,6 @@
       "retry_at": 1797252566.7676644,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
-    "bfae9ad8d5b8a50058621c611dc76a2477b9b13062845a94e03c43877361a6d7": {
-      "id": "bfae9ad8d5b8a50058621c611dc76a2477b9b13062845a94e03c43877361a6d7",
-      "title": "Süpermarketlerin soğutmalarını bozdular, 15 yangın çıkardılar: AB'den o isimlere sert yaptırım!",
-      "url": "https://www.milliyet.com.tr/dunya/supermarketlerin-sogutmalarini-bozdular-15-yangin-cikardilar-abden-o-isimlere-sert-yaptirim-7721509",
-      "source": "Milliyet Ekonomi",
-      "stamp": 1797250468,
-      "first_seen": 1797251238.0538926,
-      "editors": {
-        "Tarama": {
-          "time": 1797251238.0538926,
-          "status": "bulundu",
-          "reason": "Editör değerlendirmesi bekleniyor",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Dış denge editörü": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Türkiye politika masası": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Teyit masası": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Veri teyidi": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Büyüme verisi": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Piyasa tepkisi": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Yerel editör": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Veri editörü": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Faiz karar editörü": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Fon ve enerji editörü": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Takvim editörü": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Enerji ticareti": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Çapraz piyasa teyidi": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Yayın planı": {
-          "time": 1797251238.0538926,
-          "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        }
-      },
-      "history": [
-        {
-          "time": 1797251238.0538926,
-          "status": "bulundu",
-          "reason": "Editör değerlendirmesi bekleniyor",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Tarama"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Dış denge editörü"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Türkiye politika masası"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Teyit masası"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Veri teyidi"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Büyüme verisi"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Piyasa tepkisi"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Yerel editör"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Veri editörü"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Faiz karar editörü"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Fon ve enerji editörü"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Takvim editörü"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Enerji ticareti"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Çapraz piyasa teyidi"
-        },
-        {
-          "time": 1797251238.0538926,
-          "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Yayın planı"
-        }
-      ],
-      "time": 1797251666.7676644,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
-      "retry_at": 1797252566.7676644,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-    },
     "6245cc8e36433d0a75c7d984f25d5329fd3b201f07192d090ce302dd14ded0e2": {
       "id": "6245cc8e36433d0a75c7d984f25d5329fd3b201f07192d090ce302dd14ded0e2",
       "title": "2027 asgari ücret için zam beklentileri: JPMorgan yüzde 30 öngördü",
@@ -29273,248 +29546,6 @@
       "url": "https://www.ekonomim.com/foto-galeri/aktuel/dunya-siralamasinda-turk-ruzgari-en-iyi-ilk-1000-icerisine-giren-turk-universiteleri-belli-oldu-galeri-937452",
       "source": "Ekonomim",
       "stamp": 1797249540,
-      "first_seen": 1797250344.033229,
-      "editors": {
-        "Tarama": {
-          "time": 1797250344.033229,
-          "status": "bulundu",
-          "reason": "Editör değerlendirmesi bekleniyor",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Dış denge editörü": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Türkiye politika masası": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Teyit masası": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Veri teyidi": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Büyüme verisi": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Piyasa tepkisi": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Yerel editör": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Veri editörü": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Faiz karar editörü": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Fon ve enerji editörü": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Takvim editörü": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Enerji ticareti": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Çapraz piyasa teyidi": {
-          "time": 1797251666.7676644,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252566.7676644,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        },
-        "Yayın planı": {
-          "time": 1797251238.0538926,
-          "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-        }
-      },
-      "history": [
-        {
-          "time": 1797250344.033229,
-          "status": "bulundu",
-          "reason": "Editör değerlendirmesi bekleniyor",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Tarama"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Dış denge editörü"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Türkiye politika masası"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Teyit masası"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Veri teyidi"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Büyüme verisi"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Piyasa tepkisi"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Yerel editör"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Veri editörü"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Faiz karar editörü"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Fon ve enerji editörü"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Takvim editörü"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Enerji ticareti"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Çapraz piyasa teyidi"
-        },
-        {
-          "time": 1797250344.033229,
-          "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Yayın planı"
-        }
-      ],
-      "time": 1797251666.7676644,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
-      "retry_at": 1797252566.7676644,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
-    },
-    "751add08b38292b549970c58cbd1623ee24aea678d1338b4ab03935c48ce8907": {
-      "id": "751add08b38292b549970c58cbd1623ee24aea678d1338b4ab03935c48ce8907",
-      "title": "AB'den siber saldırılar nedeniyle İranlı 3 kişi ve bir kuruluşa yaptırım",
-      "url": "https://www.aa.com.tr/tr/ekonomi/abden-siber-saldirilar-nedeniyle-iranli-3-kisi-ve-bir-kurulusa-yaptirim/4158317",
-      "source": "Anadolu Ajansı Ekonomi",
-      "stamp": 1797249496,
       "first_seen": 1797250344.033229,
       "editors": {
         "Tarama": {
