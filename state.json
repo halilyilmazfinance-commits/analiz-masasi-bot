@@ -7889,10 +7889,10 @@
       "taranan": 79507,
       "eski": 67083,
       "kuyruktan_çıkan": 4,
-      "editoryal_ret": 94,
+      "editoryal_ret": 95,
       "Alan eksik, uzun veya dış bağlantı içeriyor": 2,
       "Editör uygun taslak üretmedi": 77,
-      "Bağımsız teyit eksik": 5,
+      "Bağımsız teyit eksik": 6,
       "Metin doğrulama veya önem puanı": 11,
       "Asgari yayın aralığı": 15,
       "teyitli": 2,
@@ -7911,9 +7911,9 @@
   },
   "editor_status": "gemini-3.5-flash-lite yanıt verdi",
   "last_news_scan": {
-    "time": 1797259702.807437,
+    "time": 1797261107.8842814,
     "reasons": [
-      "Editör uygun taslak üretmedi"
+      "Bağımsız teyit eksik"
     ]
   },
   "release_monitor": {
@@ -7969,7 +7969,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797261139.6385388
+      "checked_at": 1797261142.7141378
     },
     "ecb:2026-12-17": {
       "name": "ECB policy decision",
@@ -7980,7 +7980,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797261139.6385388
+      "checked_at": 1797261142.7141378
     }
   },
   "last_editor_model": "gemini-3.5-flash-lite",
@@ -16324,6 +16324,13 @@
           "reason": "Yayına uygun taslak sunmadı",
           "retry_at": 1797262007.8842814,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Yayın planı": {
+          "time": 1797261107.8842814,
+          "status": "bekliyor",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         }
       },
       "history": [
@@ -16446,13 +16453,21 @@
           "retry_at": 1797262007.8842814,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Yerel metin analizi"
+        },
+        {
+          "time": 1797261107.8842814,
+          "status": "bekliyor",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797261107.8842814,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797262007.8842814,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "1a93e5c52bd1534a78de59ba76f099d66e8338ce4c35627cdca9697956d5faa6": {
       "id": "1a93e5c52bd1534a78de59ba76f099d66e8338ce4c35627cdca9697956d5faa6",
@@ -17080,22 +17095,14 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Yayın planı": {
-          "time": 1797259702.807437,
+          "time": 1797261107.8842814,
           "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi; Model hatası",
-          "retry_at": 1797260602.807437,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         }
       },
       "history": [
-        {
-          "time": 1797259339.7321775,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797260239.7321775,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Dış denge editörü"
-        },
         {
           "time": 1797259339.7321775,
           "status": "taslak yok",
@@ -17215,13 +17222,21 @@
           "retry_at": 1797260602.807437,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Yayın planı"
+        },
+        {
+          "time": 1797261107.8842814,
+          "status": "bekliyor",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797261107.8842814,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797262007.8842814,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "29a9f359a64d2e4f0cf62eaef545e669fa9190446421e5a07ad40cc03cc26cbf": {
       "id": "29a9f359a64d2e4f0cf62eaef545e669fa9190446421e5a07ad40cc03cc26cbf",
@@ -17342,25 +17357,16 @@
           "reason": "Editör uygun taslak üretmedi; Model hatası",
           "retry_at": 1797260602.807437,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Gemini": {
+          "time": 1797261107.8842814,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         }
       },
       "history": [
-        {
-          "time": 1797259339.7321775,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797260239.7321775,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Dış denge editörü"
-        },
-        {
-          "time": 1797259339.7321775,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797260239.7321775,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Türkiye politika masası"
-        },
         {
           "time": 1797259339.7321775,
           "status": "taslak yok",
@@ -17472,13 +17478,29 @@
           "retry_at": 1797260602.807437,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Yayın planı"
+        },
+        {
+          "time": 1797261107.8842814,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
+        },
+        {
+          "time": 1797261107.8842814,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Gemini"
         }
       ],
       "time": 1797261107.8842814,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "reddedildi",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797262007.8842814,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "280bb0217d82811355f4e95b60e4994eda533ce2e1785a1ff8b4c590c4eb3ef9": {
       "id": "280bb0217d82811355f4e95b60e4994eda533ce2e1785a1ff8b4c590c4eb3ef9",
@@ -17601,22 +17623,14 @@
           "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         },
         "Yayın planı": {
-          "time": 1797259702.807437,
+          "time": 1797261107.8842814,
           "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi; Model hatası",
-          "retry_at": 1797260602.807437,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         }
       },
       "history": [
-        {
-          "time": 1797256637.7867398,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797257537.7867398,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Büyüme verisi"
-        },
         {
           "time": 1797256637.7867398,
           "status": "taslak yok",
@@ -17736,13 +17750,21 @@
           "retry_at": 1797260602.807437,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Yayın planı"
+        },
+        {
+          "time": 1797261107.8842814,
+          "status": "bekliyor",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797261107.8842814,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797262007.8842814,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "c192babbcbfe99cf34017faa94b1c06b17a574e54f64562f930ea796adff71fc": {
       "id": "c192babbcbfe99cf34017faa94b1c06b17a574e54f64562f930ea796adff71fc",
@@ -17858,22 +17880,14 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Yayın planı": {
-          "time": 1797259702.807437,
+          "time": 1797261107.8842814,
           "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi; Model hatası",
-          "retry_at": 1797260602.807437,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         }
       },
       "history": [
-        {
-          "time": 1797254257.2744927,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797255157.2744927,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Büyüme verisi"
-        },
         {
           "time": 1797254257.2744927,
           "status": "taslak yok",
@@ -17993,13 +18007,21 @@
           "retry_at": 1797260602.807437,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Yayın planı"
+        },
+        {
+          "time": 1797261107.8842814,
+          "status": "bekliyor",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797261107.8842814,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797262007.8842814,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "8d4322cc81c04970a7b6f67d39de1a52a46da90caa452ad406e7bbc390edd053": {
       "id": "8d4322cc81c04970a7b6f67d39de1a52a46da90caa452ad406e7bbc390edd053",
@@ -18017,11 +18039,11 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Yayın planı": {
-          "time": 1797259702.807437,
+          "time": 1797261107.8842814,
           "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi; Model hatası",
-          "retry_at": 1797260602.807437,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         },
         "Dış denge editörü": {
           "time": 1797261107.8842814,
@@ -18129,14 +18151,6 @@
           "reason": "Yayına uygun taslak sunmadı",
           "retry_at": 1797254838.6425474,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Büyüme verisi"
-        },
-        {
-          "time": 1797253938.6425474,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797254838.6425474,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Piyasa tepkisi"
         },
         {
@@ -18250,13 +18264,21 @@
           "retry_at": 1797260602.807437,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Yayın planı"
+        },
+        {
+          "time": 1797261107.8842814,
+          "status": "bekliyor",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797261107.8842814,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797262007.8842814,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "bfae9ad8d5b8a50058621c611dc76a2477b9b13062845a94e03c43877361a6d7": {
       "id": "bfae9ad8d5b8a50058621c611dc76a2477b9b13062845a94e03c43877361a6d7",
@@ -18365,11 +18387,11 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Yayın planı": {
-          "time": 1797259702.807437,
+          "time": 1797261107.8842814,
           "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi; Model hatası",
-          "retry_at": 1797260602.807437,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         },
         "Yerel metin analizi": {
           "time": 1797261107.8842814,
@@ -18380,14 +18402,6 @@
         }
       },
       "history": [
-        {
-          "time": 1797251238.0538926,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797252138.0538926,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Yerel editör"
-        },
         {
           "time": 1797251238.0538926,
           "status": "taslak yok",
@@ -18507,13 +18521,21 @@
           "retry_at": 1797260602.807437,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Yayın planı"
+        },
+        {
+          "time": 1797261107.8842814,
+          "status": "bekliyor",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797261107.8842814,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797262007.8842814,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "751add08b38292b549970c58cbd1623ee24aea678d1338b4ab03935c48ce8907": {
       "id": "751add08b38292b549970c58cbd1623ee24aea678d1338b4ab03935c48ce8907",
@@ -18622,11 +18644,11 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Yayın planı": {
-          "time": 1797259702.807437,
+          "time": 1797261107.8842814,
           "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi; Model hatası",
-          "retry_at": 1797260602.807437,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         },
         "Yerel metin analizi": {
           "time": 1797261107.8842814,
@@ -18637,14 +18659,6 @@
         }
       },
       "history": [
-        {
-          "time": 1797250344.033229,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797251244.033229,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Yerel editör"
-        },
         {
           "time": 1797250344.033229,
           "status": "taslak yok",
@@ -18764,13 +18778,21 @@
           "retry_at": 1797260602.807437,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Yayın planı"
+        },
+        {
+          "time": 1797261107.8842814,
+          "status": "bekliyor",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797262007.8842814,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797261107.8842814,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797262007.8842814,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "e4aac9e247e635ceefb48c46a7b0e7cc1b3a2e560b0fdd63d85042cea5f56278": {
       "id": "e4aac9e247e635ceefb48c46a7b0e7cc1b3a2e560b0fdd63d85042cea5f56278",
