@@ -11,6 +11,12 @@ class RadarTests(unittest.TestCase):
         self.s=dict(events=[],seen={},calls=[],submissions=[])
         self.bars={self.t-960+60*i:100+i*.1 for i in range(16)}
 
+    def test_driver(self):
+        a="Petrol arz kesintisi nedeniyle yükseldi"
+        self.assertEqual(radar.attribution(a,"Arz kesintisi etkisiyle petrol yükseldi"),"arz kesintisi")
+        self.assertFalse(radar.attribution(a,"Faiz indirimi nedeniyle petrol yükseldi"))
+        self.assertFalse(radar.attribution(a,"Petrol arz kesintisi sonrası yükseldi"))
+
     def test_no_bad_prices(self):
         for bars in (dict(list(self.bars.items())[1:]),dict(self.bars)|{self.t-60:float("nan")},dict(self.bars)|{self.t-60:-1}):
             self.assertIsNone(radar.window((bars,"source"),self.t))

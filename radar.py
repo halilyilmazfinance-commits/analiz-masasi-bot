@@ -88,6 +88,20 @@ def describe(row):
         parts.append(asset+" "+val.replace(".",","))
     return "  •  ".join(parts) or "Aynı zaman aralığı için ek gösterge doğrulanamadı."
 
+def attribution(first,second):
+    # Require agreement on the driver, the instrument and the direction.
+    cause=r"nedeniyle|etkisiyle|kaynaklı|baskısıyla"
+    if not all(re.search(cause,t,re.I) and not re.search(r"iddia|bekleniyor|söylenti|tahmin|[?]",t,re.I) for t in (first,second)):
+        return ""
+    drivers=[(r"faiz indirimi","faiz indirimi"),(r"faiz artışı","faiz artışı"),
+             (r"arz kesinti","arz kesintisi"),(r"arz fazlası","arz fazlası"),
+             (r"yaptırım","yaptırımlar"),(r"ateşkes","ateşkes"),
+             (r"güçlü dolar|doların güçlen","doların güçlenmesi"),
+             (r"zayıf dolar|doların zayıfla","doların zayıflaması"),
+             (r"stok artışı","stok artışı"),(r"stok düşüşü","stok düşüşü")]
+    matches=[label for pat,label in drivers if all(re.search(pat,t,re.I) for t in (first,second))]
+    return matches[0] if len(matches)==1 else ""
+
 def related(row,items,s):
     # No causal assertion. Show only an already verified headline with its own receipt.
     def matches(t): return re.search(KEYS[row["asset"]],t,re.I)
@@ -108,6 +122,7 @@ def related(row,items,s):
             refs=[dict(id=k["id"],quote=k["title"]) for k in (i,j)]
             if evidence_ok(i,[i,j],refs) and evidence_ok(j,[i,j],refs):
                 row["references"]=[i["url"],j["url"]]
+                row["driver"]=attribution(title,j["title"])
                 return i["source"]+" • "+title
     for e in reversed(s.get("events",[])):
         if e.get("kind")=="haber" and e.get("link") and e.get("evidence") and 0<=row["end"]-e["time"]<=3600 and matches(e.get("headline","")):
@@ -146,6 +161,8 @@ def chart(row,path):
         if i%3==0: label(x,809,clock(row["start"]+60*i).strftime("%H:%M"),22,muted,"mt")
     label(64,872,describe(row),27,gold)
     text=("Aynı dönemde  /  "+row["related"]+". " if row.get("related") else "")+"Fiyat hareketinin nedeni bağımsız olarak doğrulanamadı."
+    if row.get("driver"):
+        text="İki kaynağın işaret ettiği olası etken • "+row["driver"]+". "+row["related"]
     typeset(d,text,(64,931,1530,1096),33,22,"regular",white,True)
     units="USD/ons" if row["asset"] in ("Altın vadeli","Gümüş vadeli") else "USD/BTC" if row["asset"]=="Bitcoin" else "USD/varil"
     label(64,1128,row["source"]+"   •   "+units+"   •   Dakikalık kapanışlar   •   Veriler gecikmeli olabilir",24,muted)
@@ -156,7 +173,7 @@ def publish(s,save,now,budget,items):
     from publisher import submit,channel,image_asset
     from quality import within_x_limit
     from strategy import reserve
-    if room(s,now,budget)<=reserve(s,now) or now-max(s.get("last_sent",0),s.get("last_submit",0))<1800: return False
+    if s.get("pending") or room(s,now,budget)<=reserve(s,now) or now-max(s.get("last_sent",0),s.get("last_submit",0))<1800: return False
     recent=[e for e in s.get("events",[]) if e.get("kind")=="hareket" and now-e["time"]<86400]
     if len(recent)>=2: return False
     for row in s.get("moves",[]):
@@ -170,6 +187,8 @@ def publish(s,save,now,budget,items):
         url=("https://www.coinbase.com/price/bitcoin" if row["source"]=="Coinbase" else "https://finance.yahoo.com/quote/"+SYMBOLS[name]+"/")
         tags={"Altın vadeli":"#Altın #Gold #Emtia","Gümüş vadeli":"#Gümüş #Silver #Emtia","WTI vadeli":"#WTI #Petrol #Enerji","Brent vadeli":"#Brent #Petrol #Enerji","Bitcoin":"#Bitcoin #BTC #Kripto"}[name]
         body=title+f'\n{clock(row["start"]):%H:%M}–{clock(row["end"]):%H:%M} TSİ • Gecikmeli veri\nNeden doğrulanamadı.\n'+tags+" #Piyasa #Finans #Ekonomi #AnalizMasası"
+        if row.get("driver"):
+            body=body.replace("Neden doğrulanamadı.","İki kaynağa göre olası etken • "+row["driver"]+".")
         if not within_x_limit(body,url): continue
         try:
             chart(row,"move.png")
