@@ -3922,11 +3922,11 @@
       "taranan": 38334,
       "eski": 35470,
       "kuyruktan_çıkan": 0,
-      "editoryal_ret": 36,
+      "editoryal_ret": 37,
       "Alan eksik, uzun veya dış bağlantı içeriyor": 2,
       "Editör uygun taslak üretmedi": 23,
       "Bağımsız teyit eksik": 4,
-      "Metin doğrulama veya önem puanı": 8,
+      "Metin doğrulama veya önem puanı": 9,
       "Asgari yayın aralığı": 1
     }
   },
@@ -3941,9 +3941,9 @@
   },
   "editor_status": "gemini-3.5-flash-lite uygun taslak yok",
   "last_news_scan": {
-    "time": 1797227836.394884,
+    "time": 1797228510.592949,
     "reasons": [
-      "Editör uygun taslak üretmedi"
+      "Metin doğrulama veya önem puanı"
     ]
   },
   "release_monitor": {
@@ -3999,7 +3999,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797228542.3555965
+      "checked_at": 1797228545.1524353
     },
     "ecb:2026-12-17": {
       "name": "ECB policy decision",
@@ -4010,7 +4010,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797228542.3555965
+      "checked_at": 1797228545.1524353
     }
   },
   "last_editor_model": "gemini-3.1-flash-lite",
@@ -4921,6 +4921,13 @@
           "reason": "Bağımsız teyit eksik",
           "retry_at": 1797228736.394884,
           "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
+        },
+        "Yayın planı": {
+          "time": 1797228510.592949,
+          "status": "bekliyor",
+          "reason": "Metin doğrulama veya önem puanı",
+          "retry_at": 1797229410.592949,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         }
       },
       "history": [
@@ -5043,11 +5050,19 @@
           "retry_at": 1797228736.394884,
           "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
           "editor": "Gemini"
+        },
+        {
+          "time": 1797228510.592949,
+          "status": "bekliyor",
+          "reason": "Metin doğrulama veya önem puanı",
+          "retry_at": 1797229410.592949,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Yayın planı"
         }
       ],
       "time": 1797228510.592949,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "bekliyor",
+      "reason": "Metin doğrulama veya önem puanı",
       "retry_at": 1797229410.592949,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
