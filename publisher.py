@@ -106,6 +106,7 @@ def publish(s,save,item,x):
                 evidence=[ref["id"] for ref in x["evidence"]])
     from event_desk import card_facts
     record["facts"]=card_facts(item,x)
+    record.update(editor=x.get("editor",""),priority=x.get("priority"),comparisons=x.get("comparisons",[]))
     record.update(story_key=x.get("story_key"),confirmed_at=x.get("confirmed_at"),followup=bool(x.get("followup")))
     if x.get("scheduled_release"):
         record["scheduled_release"]=x["scheduled_release"]

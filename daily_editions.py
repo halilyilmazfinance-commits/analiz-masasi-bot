@@ -103,6 +103,6 @@ def publish_edition(s,save,entry,now):
     from publisher import submit,channel
     ident,body,kind,refs=entry
     record=dict(title=body.split("\n")[0],headline=body.split("\n")[0],url="",time=now,
-                source="Analiz Masası",kind="veri analizi" if kind.startswith("analiz-") else "özet",
+                source="Analiz Masası",kind="eğitim" if kind.startswith("ders-") else "tepki" if kind.startswith("tepki-") else "veri analizi" if kind.startswith("analiz-") else "özet",
                 series=kind,category="macro",cta="yok",products=[],image=False,tags=[],evidence=refs)
     return submit(s,save,ident,body,"",channel(s,save),record)

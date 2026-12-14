@@ -71,6 +71,11 @@ jobs:
           X_HANDLE: 'Analizmasasi1'
           GEMINI_FREE_TIER: 'true'
           CLOUDINARY_FREE_TIER: 'true'
+          X_FOLLOWER_COUNT: ${{ vars.X_FOLLOWER_COUNT }}
+          BACKUP_EXPIRES_ON: ${{ vars.BACKUP_EXPIRES_ON }}
+          BUFFER_EXPIRES_ON: ${{ vars.BUFFER_EXPIRES_ON }}
+          GEMINI_EXPIRES_ON: ${{ vars.GEMINI_EXPIRES_ON }}
+          CLOUDINARY_EXPIRES_ON: ${{ vars.CLOUDINARY_EXPIRES_ON }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}

@@ -87,7 +87,15 @@ def candidate(state, now, daily_budget):
     options.sort(key=lambda opt:used.get("discussion-"+opt[0],0))
     oldest=used.get("discussion-"+options[0][0],0)
     pool=[opt for opt in options if used.get("discussion-"+opt[0],0)==oldest]
-    key,body=pool[(local.toordinal()+len(today))%len(pool)]
+    from desk import choose
+    key,body=choose(pool,state,now,pool[(local.toordinal()+len(today))%len(pool)])
+    recent=[e for e in state.get("events",[]) if e.get("kind")=="haber" and e.get("link") and 0<=now-e["time"]<10800 and len(e.get("products",[]))==1]
+    if recent and not today:
+        e=recent[-1]
+        ident="open-event-"+str(e.get("post_id"))
+        question=e.get("headline","")+"\n"+e["products"][0]["asset"]+" için bu gelişmenin etkisinin kalıcı olduğunu hangi veriyle teyit edersiniz? Neden?"
+        if e.get("headline") and len(question)<=225 and "discussion-"+ident not in used:
+            key,body=ident,question
     return "discussion-"+key,body,"yorum"
 
 def publish_candidate(state, save, choice, now):

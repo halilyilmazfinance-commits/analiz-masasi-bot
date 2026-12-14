@@ -53,6 +53,10 @@ def subject(x):
 
 def render_card(item,x,path="news.png"):
     paper, ink, muted, gold = "#F4EFE4", "#11232A", "#526066", "#D8AF6C"
+    category=x.get("category","macro")
+    ink,gold={"energy":("#132F35","#FFBE75"),"crypto":("#241C42","#FFCE72"),
+              "turkey":("#381828","#FFBAAB"),"centralbank":("#142943","#EBCB82"),
+              "macro":("#102C3D","#88E2CF")}.get(category,(ink,gold))
     im = Image.new("RGB",(1600,1200),"#0D1C23")
     if "sendikasyon" in x["headline"].lower():
         with Image.open(Path(__file__).with_name("istanbul-finans.png")) as img:
@@ -73,6 +77,9 @@ def render_card(item,x,path="news.png"):
     for i,bar in enumerate((12,22,34)):
         d.rectangle((57+i*11,52-bar,63+i*11,52),fill=gold)
     d.text((108,21),"ANALİZ MASASI",font=font(29,"bold"),fill=paper,anchor="lt")
+    if x.get("stars")==3 and x.get("score",0)>=90:
+        d.rounded_rectangle((635,11,965,64),12,fill="#AD283B")
+        d.text((800,37),"KRİTİK GELİŞME",font=font(25,"bold"),fill="white",anchor="mm")
     stamp = datetime.fromtimestamp(item["stamp"],ZoneInfo("Europe/Istanbul")).strftime("%d.%m.%Y   •   %H:%M TSİ")
     d.text((1544,25),stamp,font=font(22,"regular"),fill=paper,anchor="rt")
     label = THEMES.get(x.get("category"),THEMES["macro"])[0]
@@ -80,7 +87,17 @@ def render_card(item,x,path="news.png"):
     d.text((118,106),label,font=font(24,"bold"),fill=gold,anchor="lt")
     from event_desk import card_facts
     facts=card_facts(item,x)
-    if facts:
+    if facts and category in ("energy","turkey","centralbank","crypto") and len(facts)<=3:
+        typeset(d,x["headline"],(57,154,909,401),61,28,"display","#FFFAF0",True)
+        # Stack verified figures on a photo-backed rail in policy and commodity editions.
+        top=421-103*len(facts)
+        for index,(name,value) in enumerate(facts):
+            y=top+index*103
+            d.rounded_rectangle((1050,y,1543,y+95),radius=16,fill=ink)
+            d.rectangle((1050,y+15,1056,y+80),fill=gold)
+            typeset(d,name,(1075,y+6,1525,y+39),23,15,"bold",gold)
+            typeset(d,value,(1075,y+40,1525,y+90),36,16,"bold",paper)
+    elif facts:
         typeset(d,x["headline"],(57,146,928,317),54,28,"display","#FFFAF0",True)
         width=865//len(facts)
         for index,(name,value) in enumerate(facts):
@@ -95,7 +112,7 @@ def render_card(item,x,path="news.png"):
     products=x["products"]
     d.rectangle((0,544,1599,1102),fill="#F3F1E9")
     d.rectangle((52,535,196,546),fill="#D8AF6C")
-    d.text((57,573),{"centralbank":"Kararın piyasa etkisi","equities":"Şirket ve değerleme","impact":"Veri sonrası tepki","turkey":"Türkiye piyasa etkisi"}.get(x.get("category"),"Piyasa etkisi"),font=font(49,"display"),fill=ink,anchor="lt")
+    d.text((57,573),{"energy":"Enerji ve arz dengesi","crypto":"Kripto varlıklara etkisi","centralbank":"Kararın piyasa etkisi","equities":"Şirket ve değerleme","impact":"Veri sonrası tepki","turkey":"Türkiye piyasa etkisi"}.get(x.get("category"),"Piyasa etkisi"),font=font(49,"display"),fill=ink,anchor="lt")
     d.text((1538,593),"KOŞULLU GÖRÜNÜM",font=font(20,"bold"),fill=muted,anchor="rt")
     # Use the verified story summary to put the analyst's interpretation in context.
     summary = " ".join(str(x.get("text") or "").split())
@@ -112,6 +129,13 @@ def render_card(item,x,path="news.png"):
             d.rectangle((57,480,63,521),fill=gold)
             d.text((83,490),"HABER ÖZETİ",font=font(22,"bold"),fill=gold,anchor="lt")
             typeset(d,first_sentence,(259,471,1539,535),26,20,"regular",paper,True)
+    if category in ("energy","crypto","turkey","centralbank"):
+        d.rectangle((0,544,17,1101),fill=ink)
+        d.rectangle((18,544,25,1101),fill=gold)
+    if str(x.get("story_key","")).startswith("cpi") and x.get("comparisons") and x.get("facts") and x["facts"][0][0]=="Gerçekleşen":
+        d.rectangle((975,575,1599,640),fill=paper)
+        d.rounded_rectangle((1000,576,1540,632),14,fill=ink)
+        d.text((1270,604),"AYLIK TÜFE  •  BEKLENTİ ANALİZİ",font=font(23,"bold"),fill=gold,anchor="mm")
     step=(1078-top)//len(products)
     for index,product in enumerate(products):
         y=top+step*index

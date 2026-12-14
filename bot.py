@@ -32,6 +32,8 @@ def scan(s):
     from newsroom import parse_entry, fresh
     from quality import duplicate
     sources = json.loads(Path("sources.json").read_text(encoding="utf8"))
+    from desk import recover
+    sources=recover(s,sources,NOW)
     from operations import revision
     from source_reader import read as read_source
     def read(source):
@@ -47,6 +49,11 @@ def scan(s):
     covered={ref for event in s.get('events',[]) for ref in event.get('evidence',[])}
     with ThreadPoolExecutor(max_workers=5) as executor:
         for name,rows,status,total,stale in executor.map(read, sources):
+            prev=s.get("sources",{}).get(name,{})
+            if status.get("checked")==NOW:
+                status["failures"]=0 if status.get("status")=="ok" else prev.get("failures",0)+1
+                if status["failures"]>=3:
+                    status["after"]=max(status.get("after",0),NOW+7200)
             s.setdefault("sources",{})[name] = status
             count(s,"taranan",total,NOW)
             count(s,"eski",stale,NOW)
@@ -198,12 +205,14 @@ def _main(s):
     now=time.time()
     budget=daily_budget(s,now)
     from event_desk import topic
-    items=scan(s)
+    import desk
+    s["recovery"]=desk.supervise(s,NOW,notify)
+    items=desk.rank(s,scan(s),NOW)
     from release_monitor import expected
     from turkey_policy import important
     critical=[i for i in items if (topic(i) or important(i)) and (i.get("primary") or re.search(r"açıklandı|artırdı|indirdi|sabit tuttu|arttı|azaldı|düştü|yükseldi|geriledi|aştı|beklentinin|beklentilerin|released",i["title"],re.I))]
     if critical:
-        families={topic(i) for i in critical}
+        families={topic(i) for i in critical if topic(i)}
         critical=[i for i in items if topic(i) in families or important(i)]
         news(s,critical)
         if s.get("pending") or s.get("last_submit",0)>=NOW:
@@ -223,12 +232,16 @@ def _main(s):
         items=[]
         if s.get("pending") or s.get("last_submit",0)>=NOW:
             return
+    if not any(v.get("status")=="ok" and v.get("checked",0)>=NOW-1800 for v in s.get("sources",{}).values()):
+        return
+    desk.measure(s,time.time())
+    now=time.time()
     engagement=candidate(s,now,budget)
     if engagement:
         if publish_candidate(s,save,engagement,now):
             collect_metrics(s,save,now)
     else:
-        planned=edition(s,now,budget)
+        planned=desk.extra(s,now,budget) or edition(s,now,budget) or desk.extra(s,now,budget,education=True)
         if planned and publish_edition(s,save,planned,now):
             collect_metrics(s,save,now)
     if items:
@@ -299,7 +312,7 @@ def news(s,items=None):
         source=(draft for _,draft in guarded(label,factory,s['local_editor_status']))
         return trace_editor(s,items,label,source,NOW)
 
-    def drafts():
+    def local_stream():
         from local_editors import guarded
         from balance_editor import drafts as balance_drafts
         yield from traced("Dış denge editörü", lambda: balance_drafts(items))
@@ -321,6 +334,9 @@ def news(s,items=None):
         yield from traced("Takvim editörü", lambda: filter(None, [calendar_draft(items)]))
         from energy_trade import drafts as trade_drafts
         yield from traced("Enerji ticareti", lambda: trade_drafts(items))
+    def drafts():
+        from desk import ordered
+        yield from ordered(local_stream(),by_id,s)
         online = editorial(s, items, kind, cta, allow_local=False)
         if online:
             yield "Gemini", online
@@ -403,6 +419,8 @@ def news(s,items=None):
         if slots and (draft.get("story_key")==family or (item.get("primary") and label=="Yerel editör")):
             x["scheduled_release"]=max(slots)
             x["story_key"]=release_id(family,max(slots))
+    x["editor"]=label
+    x["priority"]=item.get("priority",0)
     x["score"]=score
     x["interval"]=interval
     trace_record(s,item,label,'seçildi','Yayın öncesi medya ve kota kontrolü',NOW)
