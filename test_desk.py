@@ -51,3 +51,11 @@ class DeskTests(unittest.TestCase):
         events=[dict(kind="soru",time=self.now-8000,question="Petrol",metrics=dict(impressions=200,replies=3))]*3
         pool=[("x","Faiz"),("y","Petrol")]
         self.assertEqual(choose(pool,dict(events=events),self.now,pool[0]),pool[1])
+
+    def test_rank_and_penalty(self):
+        items=[dict(id="ordinary",title="Piyasalar",summary="",stamp=self.now),
+               dict(id="critical",title="ABD TÜFE açıklandı",summary="",stamp=self.now-200,primary=True)]
+        self.assertEqual(rank(self.s,items,self.now)[0]["id"],"critical")
+        self.s["events"]=[{"observed":{"USDTRY":{"hit":False}}} for _ in range(12)]
+        stream=[("a",dict(id="a",products=[dict(asset="USDTRY")])),("b",dict(id="b"))]
+        self.assertEqual(ordered(stream,{"a":{"priority":15},"b":{"priority":14}},self.s)[0][0],"b")

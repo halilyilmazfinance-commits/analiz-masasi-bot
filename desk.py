@@ -72,12 +72,12 @@ CRYPTO={"BTCUSD":"BTC-USD","ETHUSD":"ETH-USD","Bitcoin":"BTC-USD","Ethereum":"ET
 def candles(asset,start):
     if asset in CRYPTO:
         url="https://api.exchange.coinbase.com/products/"+CRYPTO[asset]+"/candles"
-        resp=requests.get(url,params=dict(start=start,end=start+1860,granularity=60),timeout=4)
+        resp=requests.get(url,params=dict(start=start,end=start+1860,granularity=60),timeout=(5,15))
         resp.raise_for_status()
         return {int(r[0]):r[4] for r in resp.json()},"Coinbase"
     symbol=FX[asset]
     resp=requests.get("https://query1.finance.yahoo.com/v8/finance/chart/"+symbol,
-        headers={"User-Agent":"Mozilla/5.0"},params=dict(period1=start,period2=start+1860,interval="1m"),timeout=4)
+        headers={"User-Agent":"Mozilla/5.0"},params=dict(period1=start,period2=start+1860,interval="1m"),timeout=(5,15))
     resp.raise_for_status()
     r=resp.json()["chart"]["result"][0]
     if r["meta"]["symbol"]!=symbol:
@@ -85,7 +85,7 @@ def candles(asset,start):
     return dict(zip(r["timestamp"],r["indicators"]["quote"][0]["close"])),"Yahoo Finance"
 
 def measure(state,now,fetch=candles):
-    remaining=3
+    remaining=2
     for e in reversed(state.get("events",[])):
         if e.get("kind")!="haber" or not e.get("link") or not 1860<=now-e["time"]<=7200:
             continue
