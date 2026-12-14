@@ -27,8 +27,9 @@ def rank(state,items,now):
     from event_desk import topic
     from turkey_policy import important
     from editorial_assurance import comparison
+    from strategy import urgent
     for i in items:
-        breaking=bool(topic(i) or important(i))
+        breaking=bool(topic(i) or important(i) or urgent(i))
         i["priority"]=int(50*breaking+20*bool(i.get("primary"))+15*bool(comparison(i))
                           +max(0,15-max(0,now-i["stamp"])//300))
     return sorted(items,key=lambda i:(i["priority"],i["stamp"]),reverse=True)
@@ -45,7 +46,14 @@ def ordered(stream,items,state):
             history=results.get(str(p.get("asset"))) if isinstance(p,dict) else None
             if history and len(history)>=12 and sum(history)/len(history)<.4:
                 penalty=5
-        return items.get(d["id"],{}).get("priority",0)-penalty
+        stats=state.get("performance",{})
+        category=stats.get("görsel "+str(d.get("category","")))
+        title=stats.get("başlık "+("kısa" if len(str(d.get("headline","")))<=65 else "uzun"))
+        bonus=0
+        for row,prefix in ((category,"görsel "),(title,"başlık ")):
+            rates=[v["rate"] for k,v in stats.items() if k.startswith(prefix)]
+            if row and rates and row["rate"]>sum(rates)/len(rates): bonus+=2
+        return items.get(d["id"],{}).get("priority",0)-penalty+bonus
     return sorted(stream,key=score,reverse=True)
 
 def choose(pool,state,now,default):
@@ -199,10 +207,13 @@ def supervise(s,now,notify):
 def recover(s,sources,now):
     # Do not count retired feed endpoints as active sources.
     s.get("sources",{}).pop("ECB konuşmaları",None)
-    backup_names={"Fed para politikası","ECB istatistikleri"}
+    backup_names={"Fed para politikası","ECB istatistikleri","Fed bankacılık","BIS konuşmaları","ECB blog"}
     # Feeds from the same institution retain a shared owner for evidence checks.
     if s.get("recovery") or any(v.get("failures",0)>=3 for k,v in s.get("sources",{}).items() if k not in backup_names):
         sources.extend([
+            dict(name="Fed bankacılık",host="federalreserve.gov",url="https://www.federalreserve.gov/feeds/press_bcreg.xml",owner="Federal Reserve",primary=True),
+            dict(name="BIS konuşmaları",host="bis.org",url="https://www.bis.org/doclist/cbspeeches.rss",owner="BIS",primary=False),
+            dict(name="ECB blog",host="ecb.europa.eu",url="https://www.ecb.europa.eu/rss/blog.html",owner="ECB",primary=False),
             dict(name="Fed para politikası",host="federalreserve.gov",url="https://www.federalreserve.gov/feeds/press_monetary.xml",owner="Federal Reserve",primary=True),
             dict(name="ECB istatistikleri",host="ecb.europa.eu",url="https://www.ecb.europa.eu/rss/statpress.html",owner="ECB",primary=True)])
     else:
@@ -245,4 +256,6 @@ def dashboard(s,now):
     parts.append(table("Yayın denetimi",[(e.get("headline","")[:65],e.get("delivery_check","Ölçülmedi")) for e in today[::-1]]))
     parts.append(table("Fiyat değişimi · 15 / 30 / 60 dakika",[(a+" · "+local(e["time"]).strftime("%d.%m %H:%M")," / ".join(("%+.2f%%"%h[n]["change"]) if n in h else "—" for n in ("15","30","60"))) for e in reversed(events) for a,h in e.get("windows",{}).items()][:40]))
     parts.append(table("Makale taraması",s.get("article_scan",{}).items()))
+    from strategy import report
+    parts.extend(report(s,table))
     return '<style>.desk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:20px}.desk section{background:#192b40;border-radius:16px;padding:18px;max-height:420px;overflow:auto}.desk h2{color:#92ded1;font-size:18px}.desk td:last-child{text-align:right;color:#f7d18e}</style><h1>Analiz Masası · Yayın paneli</h1><div class="desk">'+"".join(parts)+"</div>"

@@ -37,7 +37,12 @@ def scan(s):
     from operations import revision
     from source_reader import read as read_source
     def read(source):
-        return read_source(source,s.get("sources",{}).get(source["name"],{}),NOW)
+        prev=s.get("sources",{}).get(source["name"],{})
+        if prev.get("parse_retry",0)>NOW: return source["name"],[],prev,0,0
+        try:
+            return read_source(source,prev,NOW)
+        except Exception as error:
+            return source["name"],[],dict(status=type(error).__name__,checked=NOW,eligible=0,parse_retry=NOW+1800),0,0
     from story_trace import record as trace_record
     for old in s.get('queue',[]):
         if not fresh(old['stamp'],NOW):
@@ -180,6 +185,8 @@ def main():
     finally:
         from critical_watch import watch
         watch(s,time.time(),lambda message:send_admin(message,s,save))
+        from strategy import review
+        review(s,time.time(),lambda message:send_admin(message,s,save))
         save(s)
 
 
@@ -219,10 +226,13 @@ def _main(s):
     items=desk.rank(s,scan(s),NOW)
     from release_monitor import expected
     from turkey_policy import important
-    critical=[i for i in items if (topic(i) or important(i)) and (i.get("primary") or re.search(r"açıklandı|artırdı|indirdi|sabit tuttu|arttı|azaldı|düştü|yükseldi|geriledi|aştı|beklentinin|beklentilerin|released",i["title"],re.I))]
+    import strategy
+    strategy.track(s,items,NOW)
+    scanned=items[:]
+    critical=[i for i in items if strategy.urgent(i) or (topic(i) or important(i)) and (i.get("primary") or re.search(r"açıklandı|artırdı|indirdi|sabit tuttu|arttı|azaldı|düştü|yükseldi|geriledi|aştı|beklentinin|beklentilerin|released",i["title"],re.I))]
     if critical:
         families={topic(i) for i in critical if topic(i)}
-        critical=[i for i in items if topic(i) in families or important(i)]
+        critical=[i for i in items if topic(i) in families or important(i) or strategy.urgent(i)]
         news(s,critical)
         if s.get("pending") or s.get("last_submit",0)>=NOW:
             return
@@ -236,6 +246,11 @@ def _main(s):
             if lag<3600:
                 save(s)
                 return
+    import radar
+    if s.get("sources") and not s.get("pending"):
+        radar.scan(s,time.time())
+        for row in s.get("moves",[]):
+            row["related"]=radar.related(row,scanned,s)
     if items:
         if not s.get("pending") and NOW-max(s.get("last_submit",0),s.get("last_sent",0))>=900:
             from context_editor import expand
@@ -244,17 +259,21 @@ def _main(s):
         items=[]
         if s.get("pending") or s.get("last_submit",0)>=NOW:
             return
-    if not any(v.get("status")=="ok" and v.get("checked",0)>=NOW-1800 for v in s.get("sources",{}).values()):
-        return
+    healthy=any(v.get("status")=="ok" and v.get("checked",0)>=NOW-1800 for v in s.get("sources",{}).values())
+    if not healthy and not s.get("moves"): return
 
     desk.measure(s,time.time())
     s["price_scan"]=NOW
     now=time.time()
-    engagement=candidate(s,now,budget)
+    engagement=candidate(s,now,budget) if healthy else None
     if engagement:
         if publish_candidate(s,save,engagement,now):
             collect_metrics(s,save,now)
     else:
+        if radar.publish(s,save,now,budget,scanned):
+            collect_metrics(s,save,now)
+            return
+        if not healthy or strategy.defer_optional(s,now,budget): return
         planned=desk.extra(s,now,budget) or edition(s,now,budget) or desk.extra(s,now,budget,education=True)
         if planned and publish_edition(s,save,planned,now):
             collect_metrics(s,save,now)
@@ -323,7 +342,8 @@ def news(s,items=None):
     s["local_editor_status"] = {}
     def traced(label,factory):
         from local_editors import guarded
-        source=(draft for _,draft in guarded(label,factory,s['local_editor_status']))
+        from strategy import run_editor
+        source=(draft for _,draft in guarded(label,lambda:run_editor(s,label,factory,NOW),s['local_editor_status']))
         return trace_editor(s,items,label,source,NOW)
 
     def local_stream():
@@ -416,7 +436,9 @@ def news(s,items=None):
         # A scheduled question or lesson should not block the first verified news after a long gap.
         if s.get("recovery") and s["events"] and s["events"][-1].get("kind") in ("soru","eğitim","özet","tepki") and not s.get("pending"):
             interval=900
-        if today>=max(0,daily_budget(s,NOW)-reserved):
+        from strategy import reserve,urgent
+        protected=reserved if family or urgent(item) or x["stars"]==3 else reserve(s,NOW)
+        if len(recent)>=360-protected or today>=max(0,daily_budget(s,NOW)-protected):
             reject(item,label,"Günlük yayın bütçesi")
             continue
         if NOW-last<interval:

@@ -135,6 +135,10 @@ def build(item,x,preferred=()):
                 if within_x_limit(body,item["url"]): return (body,count,call)
         return None
     full=fit("\n".join(reasons))
+    if len(impacts)>1:
+        grouped=fit(short+"\n"+impacts[0]["reason"].rstrip(".")+". Ayrıntılar görselde.")
+        if grouped and (not full or full[1]<min(7,grouped[1])):
+            full=grouped
     compact=fit(short+" • Gerekçe görselde.")
     if not full and not compact: raise FormatError("Zorunlu alanlar X sınırına sığmıyor")
     return full,compact

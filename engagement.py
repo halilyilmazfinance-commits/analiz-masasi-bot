@@ -84,6 +84,11 @@ def candidate(state, now, daily_budget):
                     return "discussion-poll-event-"+str(e.get("post_id")),body,"yorum"
     else:
         options=[("open-"+key+"-"+str(i),q.format(topic=topic,a=a,b=b)) for key,(topic,a,b) in TOPICS.items() for i,q in enumerate(QUESTIONS)]
+    performance=state.get("performance",{})
+    poll=performance.get("soru seçenekli")
+    opened=performance.get("soru açık")
+    if today and local.weekday()==3 and poll and opened and poll["rate"]>opened["rate"]*1.2:
+        options=[("poll-"+str(i),q+"\n"+"  ·  ".join(chr(65+j)+") "+v for j,v in enumerate(values))+"\nSeçiminizi hangi veri belirledi?") for i,(q,values) in enumerate(POLLS)]
     options.sort(key=lambda opt:used.get("discussion-"+opt[0],0))
     oldest=used.get("discussion-"+options[0][0],0)
     pool=[opt for opt in options if used.get("discussion-"+opt[0],0)==oldest]

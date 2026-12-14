@@ -61,6 +61,10 @@ def enrich(item,draft):
             "Beklentinin altında enflasyon faiz indirimi beklentisini artırıp getirileri düşürebilir.")
     quote=next((p["quote"] for p in x["products"] if p.get("quote") in data),item["title"])
     x["products"]=[dict(asset="ABD tahvil getirisi",direction=direction,reason=reason,quote=quote)]
+    if direction!="belirsiz" and re.search(r"ABD.{0,35}(TÜFE|enflasyon|tüketici fiyatları)|consumer price index|U\.S\. inflation",quote,re.I):
+        x["products"].extend([
+            dict(asset="DXY",direction=direction,quote=quote,reason="ABD faiz farkı açılırsa dolar güçlenebilir." if difference>0 else "ABD faiz farkı daralırsa dolar zayıflayabilir."),
+            dict(asset="XAUUSD",direction="düşüş" if difference>0 else "yükseliş",quote=quote,reason="Reel getiri artışı altını baskılayabilir." if difference>0 else "Reel getiri düşüşü altını destekleyebilir.")])
     x["facts"]=[("Gerçekleşen","%"+main["actual"]),("Beklenti","%"+main["forecast"]),("Önceki","%"+main["previous"])]
     return x
 
@@ -97,4 +101,3 @@ def write_reports(state,now):
     from desk import dashboard
     html=html.replace("<h1>",dashboard(state,now)+"<h1>",1)
     Path("coverage.html").write_text(html,encoding="utf8")
-
