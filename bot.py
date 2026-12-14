@@ -93,7 +93,7 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
     if os.getenv("GEMINI_FREE_TIER") != "true" or not os.getenv("GEMINI_API_KEY"):
         return local_item(items) if allow_local else {}
     all_items = items
-    from event_desk import grouped_shortlist
+    from market_wire import shortlist as grouped_shortlist
     noise=re.compile(r"ilk 11|maçının|maçı canlı|şampiyonlar ligi|konferans ligi|futbolcu",re.I)
     items = grouped_shortlist([i for i in items if not noise.search(i["title"])])
     if not items:
@@ -337,6 +337,8 @@ def news(s,items=None):
     def drafts():
         from desk import ordered
         yield from ordered(local_stream(),by_id,s)
+        from market_wire import drafts as wire_drafts
+        yield from traced("Çapraz piyasa teyidi",lambda:wire_drafts(items,NOW))
         online = editorial(s, items, kind, cta, allow_local=False)
         if online:
             yield "Gemini", online
@@ -395,6 +397,9 @@ def news(s,items=None):
             continue
         trace_record(s,item,'Doğrulama','teyitli','Kaynak, rakam, ürün ve biçim denetimleri geçti',NOW)
         interval=900 if score>=90 and x["stars"]==3 else (1800 if len(items)>=4 else 2700)
+        # A scheduled question or lesson should not block the first verified news after a long gap.
+        if s.get("recovery") and s["events"] and s["events"][-1].get("kind") in ("soru","eğitim","özet","tepki") and not s.get("pending"):
+            interval=900
         if today>=max(0,daily_budget(s,NOW)-reserved):
             reject(item,label,"Günlük yayın bütçesi")
             continue
