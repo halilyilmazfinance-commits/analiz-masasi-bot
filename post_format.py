@@ -38,7 +38,7 @@ for issuer in ("Garanti BBVA","Akbank","İş Bankası","Yapı Kredi","VakıfBank
     RULES[issuer+" hissesi"]=(re.escape(issuer)+r".*sendikasyon kredisi","kredi|finansman|fonlama|marj", "Bankacılık Sendikasyon Kredi Finansman Borsa")
 
 signal, channel, tags = RULES["ABD tahvilleri"]
-RULES["ABD tahvil getirisi"]=(signal+"|abd ekonomisi.{0,100}(?:büyüdü|daraldı)",channel,tags)
+RULES["ABD tahvil getirisi"]=(signal+"|producer price index|abd.{0,40}(?:üfe|üretici fiyat)|abd ekonomisi.{0,100}(?:büyüdü|daraldı)",channel,tags)
 DISPLAY={"XAUUSD":"Ons altın","XAGUSD":"Ons gümüş","DXY":"DXY"}
 EXTRA=(("tedarik|supply chain","TedarikZinciri"),("avrupa birliği|avrupa komisyonu|\\bab\\b|european commission","AvrupaBirliği"),
        ("faiz|interest rate|policy rate","Faiz"),("üretim|production","Üretim"),("enflasyon|inflation","Enflasyon"),

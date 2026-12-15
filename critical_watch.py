@@ -14,7 +14,7 @@ def update(state,now):
     # Actual official dated releases can establish an event even if calendar feeds fail.
     for item in state.get('queue',[]):
         family=topic(item)
-        if family not in ('cpi','payroll','fed','tcmb') or not item.get('primary'):
+        if family not in ('cpi','ppi','payroll','fed','tcmb') or not item.get('primary'):
             continue
         from event_desk import official
         if not official(item): continue

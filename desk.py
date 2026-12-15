@@ -156,7 +156,7 @@ def extra(s,now,budget,education=False):
                 return key+"-"+str(local(now).date()),body,key,[]
         return
     for e in reversed(events):
-        if not e.get("observed") or now-e["time"]>4500 or not e.get("link"):
+        if e.get("exclude_reuse") or not e.get("observed") or now-e["time"]>4500 or not e.get("link"):
             continue
         key="tepki-"+str(e["post_id"])
         if key in s.get("seen",{}):
@@ -207,9 +207,16 @@ def supervise(s,now,notify):
 def recover(s,sources,now):
     # Do not count retired feed endpoints as active sources.
     s.get("sources",{}).pop("ECB konuşmaları",None)
-    backup_names={"Fed para politikası","ECB istatistikleri","Fed bankacılık","BIS konuşmaları","ECB blog"}
+    reserves=[
+        ("Diken Ekonomi","diken.com.tr","https://www.diken.com.tr/kategori/ekonomi/feed/","Diken"),
+        ("CNBC-e","cnbce.com","https://www.cnbce.com/rss","CNBC-e"),
+        ("FXStreet","fxstreet.com","https://www.fxstreet.com/rss/news","FXStreet"),
+        ("Investing Global","investing.com","https://www.investing.com/rss/news_14.rss","Investing.com Türkiye"),
+        ("ECB yayınları","ecb.europa.eu","https://www.ecb.europa.eu/rss/pub.html","ECB")]
+    backup_names={r[0] for r in reserves}|{"Fed para politikası","ECB istatistikleri","Fed bankacılık","BIS konuşmaları","ECB blog"}
     # Feeds from the same institution retain a shared owner for evidence checks.
     if s.get("recovery") or any(v.get("failures",0)>=3 for k,v in s.get("sources",{}).items() if k not in backup_names):
+        sources.extend(dict(name=n,host=h,url=u,owner=o,primary=False) for n,h,u,o in reserves)
         sources.extend([
             dict(name="Fed bankacılık",host="federalreserve.gov",url="https://www.federalreserve.gov/feeds/press_bcreg.xml",owner="Federal Reserve",primary=True),
             dict(name="BIS konuşmaları",host="bis.org",url="https://www.bis.org/doclist/cbspeeches.rss",owner="BIS",primary=False),

@@ -35,7 +35,7 @@ def edition(state,now,budget):
     seen=state.get("seen",{})
     if room(state,now,budget)<=max(0,2-len(today_questions(state,now))): return
     if now-max(state.get("last_sent",0),state.get("last_submit",0))<1800: return
-    stories=[e for e in state.get("events",[]) if e.get("kind") in ("haber","analiz","update") and e.get("evidence")
+    stories=[e for e in state.get("events",[]) if not e.get("exclude_reuse") and not e.get("deleted") and e.get("kind") in ("haber","analiz","update") and e.get("evidence")
              and e.get("link") and e.get("url","").startswith("https://") and 0<=now-e["time"]<36*3600]
     def eligible(kind):
         return "edition-"+str(day)+"-"+kind not in seen

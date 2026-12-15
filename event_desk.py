@@ -7,6 +7,7 @@ from offline import official_draft, MONTHS
 from quality import words
 
 TOPICS = (
+    ("ppi",r"producer price index|abd.{0,55}(?:\büfe\b|üretici fiyat|üretici enflasyon)"),
     ("cpi", r"consumer price index|abd.{0,60}(?:tüfe|tüketici fiyat|enflasyon)"),
     ("fed", r"\bfed\b|federal reserve|fomc|target range"),
     ("ecb", r"\becb\b|avrupa merkez bankası|european central bank"),
@@ -68,6 +69,12 @@ def official(item):
     source = item["source"]
     data = item["title"]+" "+item["summary"]
     if source=="BLS":
+        from release_monitor import PPI
+        m=PPI.search(data)
+        if m and m[3].lower() in MONTHS:
+            action="arttı" if m[1].lower() in ("rose","increased","advanced","edged up") else "geriledi"
+            title=f"ABD ÜFE {MONTHS[m[3].lower()]} ayında aylık %{m[2]} {action}."
+            return make(item,title,"ABD tahvil getirisi","Faiz beklentisinin yönü, üretici fiyatlarındaki değişimin beklentiden ne kadar saptığına bağlı.",m[0],"ppi","macro",3,[("Aylık ÜFE","%"+m[2])])
         m=CPI.search(data)
         if m and m[3].lower() in MONTHS:
             month=MONTHS[m[3].lower()]
@@ -250,6 +257,8 @@ def followups(items, events):
 US_MONTH=r"(ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)"
 US_CPI=re.compile(r"ABD(?:[’']de|\s+).*?(?:TÜFE|tüketici fiyatları(?: endeksi)?|enflasyon)\s*,?\s*"
                   +US_MONTH+r"(?:ta|te|da|de| ayında)?\s+aylık(?: bazda)?\s+yüzde\s+(\d+(?:[.,]\d+)?)\s+(arttı|yükseldi|azaldı|düştü)\b",re.I)
+US_PPI=re.compile(r"ABD(?:[’']de|\s+).*?(?:\bÜFE\b|üretici fiyatları(?: endeksi)?)\s*,?\s*"
+                  +US_MONTH+r"(?:ta|te|da|de| ayında)?\s+aylık(?: bazda)?\s+yüzde\s+(\d+(?:[.,]\d+)?)\s+(arttı|yükseldi|azaldı|düştü|geriledi)\b",re.I)
 US_JOBS=re.compile(r"ABD(?:[’']de|\s+).*?tarım dışı istihdam\s*,?\s*"
                    +US_MONTH+r"(?:ta|te|da|de| ayında)?\s+(\d+(?:[.,]\d+)?)\s+(bin(?: kişi)?|kişi)\s+(arttı|yükseldi|azaldı|düştü)\b",re.I)
 def secondary_releases(items,reasons):
@@ -258,12 +267,12 @@ def secondary_releases(items,reasons):
         for sentence in re.split(r"(?<=[.!?])\s+",row["title"]+". "+row["summary"]):
             if re.search(r"beklen|tahmin|öngör|çekirdek|iddia|tahmini|[?]",sentence,re.I):
                 continue
-            for pattern,key in ((US_CPI,"cpi"),(US_JOBS,"payroll")):
+            for pattern,key in ((US_PPI,"ppi"),(US_CPI,"cpi"),(US_JOBS,"payroll")):
                 match=pattern.search(sentence)
                 if not match or len(match[0])>360: continue
                 month,value=match[1].capitalize(),match[2]
                 up=match.groups()[-1].lower() in ("arttı","yükseldi")
-                unit="%" if key=="cpi" else match[3].lower().split()[0]
+                unit="%" if key in ("cpi","ppi") else match[3].lower().split()[0]
                 groups[key,month,value,unit,up].append((row,match[0]))
                 break
     signatures=defaultdict(set)
@@ -277,13 +286,16 @@ def secondary_releases(items,reasons):
         for row,quote in pairs:
             if not evidence_ok(row,items,refs): continue
             action="arttı" if up else "azaldı"
-            if key=="cpi":
+            if key=="ppi":
+                title=f"ABD ÜFE {month} ayında aylık yüzde {value} {action}."
+                fact=("Aylık ÜFE",value+"%")
+            elif key=="cpi":
                 title=f"ABD TÜFE {month} ayında aylık yüzde {value} {action}."
                 fact=("Aylık TÜFE",value+"%")
             else:
                 title=f"ABD tarım dışı istihdamı {month} ayında {value} {unit} {action}."
                 fact=("İstihdam değişimi",value+" "+unit)
-            x=make(row,title,"ABD tahvilleri","Tahvil getirilerinin tepkisi beklenti farkına bağlı.",quote,key,"macro",3,[fact])
+            x=make(row,title,"ABD tahvil getirisi" if key=="ppi" else "ABD tahvilleri","Tahvil getirilerinin tepkisi beklenti farkına bağlı.",quote,key,"macro",3,[fact])
             x["evidence"]=refs
             yield x
             break
@@ -311,4 +323,3 @@ def growth_releases(items,reasons):
             x["evidence"]=refs
             yield x
             break
-

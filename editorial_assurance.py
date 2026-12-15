@@ -32,6 +32,8 @@ def audit(item,draft):
         if not numbers(str(value).replace("−","-")).issubset(numbers(data)):
             raise FormatError("İkinci denetim: görselde kaynaksız rakam")
     build(item,draft)
+    from finance_review import review
+    review(item,draft)
     return draft
 
 def enrich(item,draft):

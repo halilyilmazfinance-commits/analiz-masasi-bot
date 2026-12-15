@@ -125,7 +125,8 @@ def publish(s,save,item,x):
 def submit(s,save,event_id,text,assets,c,record,critical=False):
     now=time.time()
     from public_copy import clean
-    if not clean(text):
+    from finance_review import blocked
+    if not clean(text) or blocked(s,text,record):
         s["copy_blocks"]=s.get("copy_blocks",0)+1
         return False
     # Persist intent BEFORE mutation. Never automatically retry an uncertain submission.

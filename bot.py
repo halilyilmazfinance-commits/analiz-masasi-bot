@@ -52,6 +52,7 @@ def scan(s):
     from event_desk import enrich_release, persist_queue
     before=set(pool)
     covered={ref for event in s.get('events',[]) for ref in event.get('evidence',[])}
+    covered.update(ref for past in s.get("removed_events",{}).values() for ref in past["evidence"])
     with ThreadPoolExecutor(max_workers=5) as executor:
         for name,rows,status,total,stale in executor.map(read, sources):
             prev=s.get("sources",{}).get(name,{})
@@ -63,6 +64,7 @@ def scan(s):
             count(s,"taranan",total,NOW)
             count(s,"eski",stale,NOW)
             for row in rows:
+                if name=="Fed para politikası": row["source"]="Federal Reserve"
                 cached=pool.get(row["id"])
                 if cached and cached["title"]==row["title"] and cached["stamp"]==row["stamp"]:
                     if cached.get("enriched"): row.update(summary=cached["summary"],enriched=True)
@@ -198,6 +200,8 @@ def _main(s):
     s["seen"]={k:t for k,t in s["seen"].items() if NOW-t<90*DAY}
     s["events"]=[e for e in s.get("events",[]) if NOW-e["time"]<90*DAY]
     s["submissions"]=[t for t in s.get("submissions",[]) if NOW-t<90*DAY]
+    from finance_review import retired
+    retired(s)
     def notify(message):
         return send_admin(message,s,save)
     if s.get("pending"):
@@ -233,6 +237,9 @@ def _main(s):
     if critical:
         families={topic(i) for i in critical if topic(i)}
         critical=[i for i in items if topic(i) in families or important(i) or strategy.urgent(i)]
+        if not s.get("pending") and NOW-max(s.get("last_sent",0),s.get("last_submit",0))>=900:
+            from context_editor import expand
+            expand(s,critical,NOW)
         news(s,critical)
         if s.get("pending") or s.get("last_submit",0)>=NOW:
             return
@@ -295,8 +302,10 @@ def news(s,items=None):
     reasons=set()
     from story_trace import record as trace_record, observe, trace_editor
     touched=set()
+    online_feedback=[]
     def reject(item,label,reason,retry_at=None):
         reasons.add(reason)
+        if label=="Gemini": online_feedback.append(reason)
         touched.add(item['id'])
         trace_record(s,item,label,'reddedildi',reason,NOW,retry_at)
     def finish(*labels):
@@ -348,6 +357,8 @@ def news(s,items=None):
 
     def local_stream():
         from local_editors import guarded
+        from session_review import drafts as sessions
+        yield from traced("Seans ve veri karşılaştırması",lambda:sessions(items,NOW))
         from balance_editor import drafts as balance_drafts
         yield from traced("Dış denge editörü", lambda: balance_drafts(items))
         from turkey_policy import drafts as policy_drafts
@@ -378,7 +389,9 @@ def news(s,items=None):
         online = editorial(s, items, kind, cta, allow_local=False)
         if online:
             yield "Gemini", online
-            yield "Gemini düzeltme", editorial(s, items, kind, cta, repair="Kaynak, puan, biçim ve yayın koşullarını kontrol et.", allow_local=False)
+            if not any(r in ("Yayın aralığı","Günlük yayın bütçesi") for r in online_feedback):
+                reason=online_feedback[-1] if online_feedback else "Kaynak, puan ve biçimi denetle"
+                yield "Gemini düzeltme", editorial(s,items,kind,cta,repair=reason+". Bağımsız kaynakları karşılaştır. Eksik teyitte başka bir haber seç.",allow_local=False)
 
     for label, draft in drafts():
         if not isinstance(draft, dict):
@@ -394,7 +407,8 @@ def news(s,items=None):
         from turkish_copy import edited
         from editorial_assurance import enrich, audit
         try:
-            x = edited(enrich(item,draft))
+            from finance_review import revise
+            x = edited(enrich(item,revise(item,draft)))
         except (ValueError, TypeError, KeyError, IndexError, AttributeError):
             reject(item,label,"Taslak biçimi geçersiz")
             continue
@@ -412,7 +426,9 @@ def news(s,items=None):
             if not validate(item,x) or score < 80:
                 reject(item,label,"Metin doğrulama veya önem puanı")
                 continue
-            if draft is not reviewed and not evidence_ok(item,items,x.get("evidence")):
+            from session_review import exact
+            scoped=label=="Seans ve veri karşılaştırması" and exact(draft,items,NOW)
+            if draft is not reviewed and not scoped and not evidence_ok(item,items,x.get("evidence")):
                 refs=x.get("evidence") or []
                 quotes=[v.get("quote","") for v in refs if isinstance(v,dict) and isinstance(v.get("quote"),str)] if isinstance(refs,list) else []
                 numbers=[set(re.findall(r"\d+(?:[.,]\d+)?",q)) for q in quotes]

@@ -95,6 +95,7 @@ def count(s,key,amount,now):
 
 def weekly_entries(rows,now):
     rules=[
+        ("USD",r"ppi m/m","Producer Price Index"),
         ("USD",r"(?:core )?cpi (?:m/m|y/y)","Consumer Price Index"),
         ("USD",r"non-farm employment change","Employment Situation"),
         ("USD",r"federal funds rate|fomc statement","FOMC statement"),
@@ -144,7 +145,11 @@ def update_calendar(s,now):
     tcmb_calendar(s,now)
     from event_desk import topic
     merged={}
-    for source in ("Fair Economy","BLS","TCMB"):
+    # Official BLS December release table and Fed meeting calendar. Rolling feeds supersede these slots.
+    from zoneinfo import ZoneInfo
+    from release_monitor import DECEMBER
+    cache["Confirmed dates"]=[dict(name=name,stamp=datetime(2026,12,d,h,m,tzinfo=ZoneInfo("America/New_York")).timestamp()) for name,d,h,m in DECEMBER]
+    for source in ("Confirmed dates","Fair Economy","BLS","TCMB"):
         for entry in cache.get(source,[]):
             t=entry["stamp"]
             if now-21600<=t<now+7*DAY:
@@ -152,4 +157,3 @@ def update_calendar(s,now):
                 merged[family,datetime.fromtimestamp(t,timezone.utc).date()]=entry
     s["calendar"]=sorted(merged.values(),key=lambda x:x["stamp"])
     s["calendar_status"]="ok" if merged else "güncel kayıt yok"
-
