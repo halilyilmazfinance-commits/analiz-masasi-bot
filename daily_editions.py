@@ -102,10 +102,26 @@ def edition(state,now,budget):
 def publish_edition(s,save,entry,now):
     from publisher import submit,channel
     ident,body,kind,refs=entry
+    from macro_feed import holding
+    if kind.startswith("ders-") or holding(s,now): return False
     record=dict(title=body.split("\n")[0],headline=body.split("\n")[0],url="",time=now,
-                source="Analiz Masası",kind="eğitim" if kind.startswith("ders-") else "tepki" if kind.startswith("tepki-") else "veri analizi" if kind.startswith("analiz-") else "özet",
+                source="Analiz Masası",kind="eğitim" if kind.startswith("ornek-") else "tepki" if kind.startswith("tepki-") else "veri analizi" if kind.startswith("analiz-") else "özet",
                 series=kind,category="macro",cta="yok",products=[],image=False,tags=[],evidence=refs)
     assets=""
+    if kind.startswith("ornek-"):
+        from example_card import example
+        from publisher import image_asset
+        from reaction_card import reaction_card
+        found=example(s,now)
+        if not found or found[0]!=entry: return False
+        try:
+            reaction_card(found[1],"example.png",found[2],example=True)
+            assets=image_asset(s,save,"example.png",ident,now)
+        except Exception as err:
+            print("Örnek kartı hazırlanamadı",type(err).__name__)
+            return False
+        if not assets: return False
+        record["image"]=True
     if kind.startswith("tepki-"):
         event=next((e for e in s.get("events",[]) if "tepki-"+str(e.get("post_id"))==kind),None)
         if event:

@@ -126,6 +126,11 @@ def submit(s,save,event_id,text,assets,c,record,critical=False):
     now=time.time()
     from public_copy import clean
     from finance_review import blocked
+    from macro_feed import holding
+    if record.get("kind")=="eğitim" and (not assets or not record.get("image") or not record.get("series","").startswith("ornek-")):
+        return False
+    if record.get("kind") not in ("haber","soru") and holding(s,now):
+        return False
     if not clean(text) or blocked(s,text,record):
         s["copy_blocks"]=s.get("copy_blocks",0)+1
         return False

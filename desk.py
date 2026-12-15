@@ -132,12 +132,6 @@ def measure(state,now,fetch=candles):
                     provider=provider,change=change,hit=change*sign>0 if sign else None)
                 if n==30: e.setdefault("observed",{})[asset]=hist["30"]
 
-LESSONS=[
-"Ekonomi okulu • Enflasyon\nAylık TÜFE bir önceki ayla, yıllık TÜFE geçen yılın aynı ayıyla karşılaştırılır. Yıllık oran düşerken fiyatlar aylık bazda artabilir. İki oranı okurken karşılaştırma dönemine bakın.",
-"Ekonomi okulu • Beklenti farkı\nBir verinin önceki aya göre artması, piyasa beklentisini aştığı anlamına gelmez. Önce aynı dönem için açıklanan değerle tahmini, ardından önceki verinin revizyonunu karşılaştırın.",
-"Ekonomi okulu • Baz puan\nFaiz %4,00’ten %4,25’e çıkarsa artış 25 baz puandır. Bu, 0,25 yüzde puanına karşılık gelir. Karar metninde faiz seviyesiyle değişimin büyüklüğünü ayrı okuyun.",
-"Ekonomi okulu • Parite\nEUR/USD bir avronun kaç ABD doları ettiğini gösterir. Paritenin yükselmesi avronun dolara karşı değer kazandığını gösterir. Hareketin hangi para biriminden kaynaklandığını anlamak için diğer paritelere de bakın."
-]
 def extra(s,now,budget,education=False):
     from engagement import room,today_questions
     from quality import within_x_limit
@@ -145,16 +139,8 @@ def extra(s,now,budget,education=False):
         return
     events=s.get("events",[])
     if education:
-        if not s.get("recovery") or not any(v.get("status")=="ok" and v.get("checked",0)>=now-900 for v in s.get("sources",{}).values()):
-            return
-        if not 11<=local(now).hour<21 or any(now-e["time"]<(DAY if e.get("kind")=="eğitim" else 14400) for e in events if e.get("kind") in ("haber","eğitim")):
-            return
-        used={e.get("series") for e in events if now-e["time"]<7*DAY}
-        for i,body in enumerate(LESSONS):
-            key="ders-"+str(i)
-            if key not in used and len(body)<=250:
-                return key+"-"+str(local(now).date()),body,key,[]
-        return
+        from example_card import select
+        return select(s,now)
     for e in reversed(events):
         if e.get("exclude_reuse") or not e.get("observed") or now-e["time"]>4500 or not e.get("link"):
             continue

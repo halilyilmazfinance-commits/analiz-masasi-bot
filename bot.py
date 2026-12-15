@@ -227,7 +227,9 @@ def _main(s):
     from event_desk import topic
     import desk
     s["recovery"]=desk.supervise(s,NOW,notify)
-    items=desk.rank(s,scan(s),NOW)
+    from macro_feed import fetch, holding
+    direct=fetch(s,NOW)
+    items=direct+desk.rank(s,scan(s),NOW)
     from release_monitor import expected
     from turkey_policy import important
     import strategy
@@ -277,6 +279,9 @@ def _main(s):
         if publish_candidate(s,save,engagement,now):
             collect_metrics(s,save,now)
     else:
+        if holding(s,now):
+            save(s)
+            return
         if radar.publish(s,save,now,budget,scanned):
             collect_metrics(s,save,now)
             return
@@ -380,6 +385,8 @@ def news(s,items=None):
         from energy_trade import drafts as trade_drafts
         yield from traced("Enerji ticareti", lambda: trade_drafts(items))
     def drafts():
+        from macro_feed import drafts as direct_drafts
+        yield from direct_drafts(items)
         from desk import ordered
         yield from ordered(local_stream(),by_id,s)
         from market_wire import drafts as wire_drafts

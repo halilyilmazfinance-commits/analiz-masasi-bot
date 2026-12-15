@@ -255,23 +255,25 @@ def followups(items, events):
 # Secondary-source fallback requires the same instrument, reference month,
 # reporting basis, unit, movement and figure in independently written reports.
 US_MONTH=r"(ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)"
-US_CPI=re.compile(r"ABD(?:[’']de|\s+).*?(?:TÜFE|tüketici fiyatları(?: endeksi)?|enflasyon)\s*,?\s*"
-                  +US_MONTH+r"(?:ta|te|da|de| ayında)?\s+aylık(?: bazda)?\s+yüzde\s+(\d+(?:[.,]\d+)?)\s+(arttı|yükseldi|azaldı|düştü)\b",re.I)
-US_PPI=re.compile(r"ABD(?:[’']de|\s+).*?(?:\bÜFE\b|üretici fiyatları(?: endeksi)?)\s*,?\s*"
-                  +US_MONTH+r"(?:ta|te|da|de| ayında)?\s+aylık(?: bazda)?\s+yüzde\s+(\d+(?:[.,]\d+)?)\s+(arttı|yükseldi|azaldı|düştü|geriledi)\b",re.I)
+def prices(label):
+    return re.compile(r"ABD(?:[’']de|\s+).*?(?:"+label+r")\)?\s*,?\s*"+US_MONTH+
+                      r"[’']?(?:ta|te|da|de| ayında)?\s+aylık(?: bazda)?\s+(?:yüzde\s+|%\s*)(\d+(?:[.,]\d+)?)\s+"
+                      r"(arttı|artarken|yükseldi|yükselirken|azaldı|azalırken|düştü|düşerken|geriledi|gerileyerek|gerilerken)\b",re.I)
+US_CPI=prices(r"TÜFE|tüketici fiyatları(?: endeksi)?|enflasyon")
+US_PPI=prices(r"\bÜFE\b|üretici fiyatları(?: endeksi)?")
 US_JOBS=re.compile(r"ABD(?:[’']de|\s+).*?tarım dışı istihdam\s*,?\s*"
                    +US_MONTH+r"(?:ta|te|da|de| ayında)?\s+(\d+(?:[.,]\d+)?)\s+(bin(?: kişi)?|kişi)\s+(arttı|yükseldi|azaldı|düştü)\b",re.I)
 def secondary_releases(items,reasons):
     groups=defaultdict(list)
     for row in items:
         for sentence in re.split(r"(?<=[.!?])\s+",row["title"]+". "+row["summary"]):
-            if re.search(r"beklen|tahmin|öngör|çekirdek|iddia|tahmini|[?]",sentence,re.I):
+            if re.search(r"çekirdek|iddia|[?]",sentence,re.I):
                 continue
             for pattern,key in ((US_PPI,"ppi"),(US_CPI,"cpi"),(US_JOBS,"payroll")):
                 match=pattern.search(sentence)
-                if not match or len(match[0])>360: continue
+                if not match or len(match[0])>360 or re.search(r"beklen|tahmin|öngör",sentence[:match.end()],re.I): continue
                 month,value=match[1].capitalize(),match[2]
-                up=match.groups()[-1].lower() in ("arttı","yükseldi")
+                up=match.groups()[-1].lower() in ("arttı","yükseldi","artarken","yükselirken")
                 unit="%" if key in ("cpi","ppi") else match[3].lower().split()[0]
                 groups[key,month,value,unit,up].append((row,match[0]))
                 break
@@ -288,10 +290,10 @@ def secondary_releases(items,reasons):
             action="arttı" if up else "azaldı"
             if key=="ppi":
                 title=f"ABD ÜFE {month} ayında aylık yüzde {value} {action}."
-                fact=("Aylık ÜFE",value+"%")
+                fact=("Aylık ÜFE",("+" if up else "-")+"%"+value)
             elif key=="cpi":
                 title=f"ABD TÜFE {month} ayında aylık yüzde {value} {action}."
-                fact=("Aylık TÜFE",value+"%")
+                fact=("Aylık TÜFE",("+" if up else "-")+"%"+value)
             else:
                 title=f"ABD tarım dışı istihdamı {month} ayında {value} {unit} {action}."
                 fact=("İstihdam değişimi",value+" "+unit)

@@ -27,7 +27,7 @@ class DeskTests(unittest.TestCase):
         self.s.update(events=[],recovery=True)
         self.assertIsNone(extra(self.s,self.now,12,True))
         self.s["sources"]={"a":{"checked":self.now,"status":"ok"}}
-        self.assertTrue(extra(self.s,self.now,12,True))
+        self.assertIsNone(extra(self.s,self.now,12,True))
         self.assertIsNone(extra(self.s,self.now,2,True))
 
     def test_cpi(self):
