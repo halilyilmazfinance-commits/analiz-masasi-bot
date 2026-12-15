@@ -3925,7 +3925,8 @@
     1797299859.1285503,
     1797300748.9889004,
     1797300758.0682049,
-    1797301646.203467
+    1797301646.203467,
+    1797301655.0255425
   ],
   "gemini_after": 1796752376.5823908,
   "alert_levels": {
@@ -4142,7 +4143,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797301651.97781
+      "checked_at": 1797301655.0255914
     },
     "ecb:2026-12-17": {
       "name": "ECB policy decision",
@@ -4153,7 +4154,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797301651.97781
+      "checked_at": 1797301655.0255914
     }
   },
   "last_editor_model": "gemini-3.1-flash-lite",
@@ -6402,11 +6403,11 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Gemini": {
-          "time": 1797300737.4924722,
+          "time": 1797301636.7498934,
           "status": "reddedildi",
-          "reason": "Metin doğrulama veya önem puanı",
-          "retry_at": 1797301637.4924722,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797302536.7498934,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         },
         "Gemini düzeltme": {
           "time": 1797300737.4924722,
@@ -6418,22 +6419,6 @@
       },
       "history": [
         {
-          "time": 1797295337.2259169,
-          "status": "değerlendirildi",
-          "reason": "Kaynak ve içerik denetimi",
-          "retry_at": 1797296237.2259169,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Gemini"
-        },
-        {
-          "time": 1797295337.2259169,
-          "status": "reddedildi",
-          "reason": "Bağımsız teyit eksik",
-          "retry_at": 1797296237.2259169,
-          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
-          "editor": "Gemini"
-        },
-        {
           "time": 1797296135.760355,
           "status": "değerlendirildi",
           "reason": "Kaynak ve içerik denetimi",
@@ -6544,13 +6529,29 @@
           "retry_at": 1797301637.4924722,
           "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
           "editor": "Gemini düzeltme"
+        },
+        {
+          "time": 1797301636.7498934,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797302536.7498934,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
+        },
+        {
+          "time": 1797301636.7498934,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797302536.7498934,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Gemini"
         }
       ],
       "time": 1797301636.7498934,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "reddedildi",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797302536.7498934,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "171645e57937a619f8369b39a17f9163a268f8b4c6c942724596d1b603b72aad": {
       "id": "171645e57937a619f8369b39a17f9163a268f8b4c6c942724596d1b603b72aad",
