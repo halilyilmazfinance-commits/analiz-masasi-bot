@@ -86,7 +86,7 @@ def describe(row):
         if asset=="DXY": val=("%+.2f"%ref["change"])+"%"
         else: val=("%+.1f"%((ref["values"][-1]-ref["values"][0])*100))+" baz puan"
         parts.append(asset+" "+val.replace(".",","))
-    return "  •  ".join(parts) or "Aynı zaman aralığı için ek gösterge doğrulanamadı."
+    return "  •  ".join(parts)
 
 def attribution(first,second):
     # Require agreement on the driver, the instrument and the direction.
@@ -130,6 +130,32 @@ def related(row,items,s):
             return e["headline"]
     return ""
 
+def price(row,value):
+    digits=3 if row["asset"]=="Gümüş vadeli" else 2
+    return f"{value:,.{digits}f}".translate(str.maketrans(".,",",."))
+
+def commentary(row):
+    vals=row["values"]
+    up=vals[-1]>vals[0]
+    n=max(range(1,len(vals)),key=lambda k:(vals[k]-vals[k-1])*(1 if up else -1))
+    start=clock(row["start"]+(n-1)*60)
+    end=clock(row["start"]+n*60)
+    movement="artış" if up else "düşüş"
+    diff=price(row,abs(vals[n]-vals[n-1]))
+    highlight=f"En sert {movement} {start:%H:%M}–{end:%H:%M} arasında gerçekleşti. Fiyat bir dakikada {diff} dolar "+("arttı." if up else "düştü.")
+    from public_copy import clean
+    if row.get("driver") and row.get("related") and clean(row["related"]):
+        highlight="İki kaynağın işaret ettiği olası etken • "+row["driver"]+". "+row["related"]
+    line=describe(row) or "15 DAKİKALIK NET DEĞİŞİM    "+("+" if up else "−")+price(row,abs(vals[-1]-vals[0]))+" USD"
+    return line,highlight
+
+def caption(row,title,tags):
+    vals=row["values"]
+    interval=f'{clock(row["start"]):%H:%M}–{clock(row["end"]):%H:%M} TSİ'
+    detail=f'{price(row,vals[0])} → {price(row,vals[-1])} USD'
+    note=("Olası etken • "+row["driver"]) if row.get("driver") else commentary(row)[1].split(". ")[0]+"."
+    return f"{title}\n{interval}  |  {detail}\n{note}\n{tags} #Piyasa #Finans #Ekonomi #AnalizMasası"
+
 def chart(row,path):
     from impact_card import Image,ImageDraw,font,typeset
     im=Image.new("RGB",(1600,1200),"#091928")
@@ -143,7 +169,7 @@ def chart(row,path):
     label(60,134,row["asset"],70)
     label(1534,132,("%+.2f%%"%row["change"]).replace(".",","),76,color,"rt")
     vals=row["values"]
-    fmt=lambda v:f"{v:,.3f}".translate(str.maketrans(".,",",."))
+    fmt=lambda v:price(row,v)
     for n,(key,value) in enumerate(zip(("BAŞLANGIÇ","EN DÜŞÜK KAPANIŞ","EN YÜKSEK KAPANIŞ","SON KAPANIŞ"),(vals[0],min(vals),max(vals),vals[-1]))):
         x=60+n*374
         d.rounded_rectangle((x,256,x+355,393),18,fill="#162D41")
@@ -159,13 +185,13 @@ def chart(row,path):
     for i,(x,y) in enumerate(pts):
         d.ellipse((x-6,y-6,x+6,y+6),fill=color)
         if i%3==0: label(x,809,clock(row["start"]+60*i).strftime("%H:%M"),22,muted,"mt")
-    label(64,872,describe(row),27,gold)
-    text=("Aynı dönemde  /  "+row["related"]+". " if row.get("related") else "")+"Fiyat hareketinin nedeni bağımsız olarak doğrulanamadı."
-    if row.get("driver"):
-        text="İki kaynağın işaret ettiği olası etken • "+row["driver"]+". "+row["related"]
+    line,text=commentary(row)
+    from public_copy import clean
+    if not clean((line,text)): raise ValueError("Yayın dili")
+    label(64,872,line,27,gold)
     typeset(d,text,(64,931,1530,1096),33,22,"regular",white,True)
     units="USD/ons" if row["asset"] in ("Altın vadeli","Gümüş vadeli") else "USD/BTC" if row["asset"]=="Bitcoin" else "USD/varil"
-    label(64,1128,row["source"]+"   •   "+units+"   •   Dakikalık kapanışlar   •   Veriler gecikmeli olabilir",24,muted)
+    label(64,1128,row["source"]+"   •   "+units+"   •   Dakikalık kapanışlar   •   "+SYMBOLS[row["asset"]],24,muted)
     im.save(path)
 
 def publish(s,save,now,budget,items):
@@ -183,12 +209,12 @@ def publish(s,save,now,budget,items):
         if key in s.get("seen",{}): continue
         if "related" not in row: row["related"]=related(row,items,s)
         arrow="⬆️" if row["change"]>0 else "⬇️"
-        title=f'{name} {arrow} 15 dakikada %{abs(row["change"]):.2f}'.replace(".",",")
+        title=f'{name} {arrow} 15 dakikada %{abs(row["change"]):.2f} {"yükseldi" if row["change"]>0 else "düştü"}'.replace(".",",")
         url=("https://www.coinbase.com/price/bitcoin" if row["source"]=="Coinbase" else "https://finance.yahoo.com/quote/"+SYMBOLS[name]+"/")
         tags={"Altın vadeli":"#Altın #Gold #Emtia","Gümüş vadeli":"#Gümüş #Silver #Emtia","WTI vadeli":"#WTI #Petrol #Enerji","Brent vadeli":"#Brent #Petrol #Enerji","Bitcoin":"#Bitcoin #BTC #Kripto"}[name]
-        body=title+f'\n{clock(row["start"]):%H:%M}–{clock(row["end"]):%H:%M} TSİ • Gecikmeli veri\nNeden doğrulanamadı.\n'+tags+" #Piyasa #Finans #Ekonomi #AnalizMasası"
-        if row.get("driver"):
-            body=body.replace("Neden doğrulanamadı.","İki kaynağa göre olası etken • "+row["driver"]+".")
+        body=caption(row,title,tags)
+        from public_copy import clean
+        if not clean(body): continue
         if not within_x_limit(body,url): continue
         try:
             chart(row,"move.png")

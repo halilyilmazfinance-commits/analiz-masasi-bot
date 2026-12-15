@@ -165,7 +165,7 @@ def extra(s,now,budget,education=False):
             if abs(row["change"])<(.10 if asset=="BIST 100" else .15) or local(row["start"]).date()!=local(now).date():
                 continue
             pct=("%+.2f"%row["change"]).replace(".",",")
-            body=f'{asset} • Yayın sonrası 30 dakika\n{local(row["start"]):%H:%M}–{local(row["end"]):%H:%M} TSİ aralığında değişim {pct[0]}%{pct[1:]}.\nKaynak {row["provider"]}. Fiyat hareketi tek başına haberin etkisini kanıtlamaz.'
+            body=f'{asset} • Yayın sonrası 30 dakika\n{local(row["start"]):%H:%M}–{local(row["end"]):%H:%M} TSİ aralığında değişim {pct[0]}%{pct[1:]}.\nKaynak {row["provider"]}.'
             if within_x_limit(body,e["link"]):
                 return key,body+"\n"+e["link"],key,[e["link"]]
 

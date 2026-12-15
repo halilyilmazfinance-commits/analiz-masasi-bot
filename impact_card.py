@@ -52,6 +52,9 @@ def subject(x):
 
 
 def render_card(item,x,path="news.png"):
+    from public_copy import clean
+    if not clean([x.get(k) for k in ("headline","text","products","question","facts")]):
+        raise FormatError("Yayın dili")
     paper, ink, muted, gold = "#F4EFE4", "#11232A", "#526066", "#D8AF6C"
     category=x.get("category","macro")
     ink,gold={"energy":("#132F35","#FFBE75"),"crypto":("#241C42","#FFCE72"),

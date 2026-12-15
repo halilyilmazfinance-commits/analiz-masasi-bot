@@ -3,6 +3,8 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 def reaction_card(event,path,asset="BIST 100"):
+    from public_copy import clean
+    if not clean(event["headline"]): raise ValueError("Yayın dili")
     row=event["observed"][asset]
     assert row["end"]-row["start"]==1800 and row["start"]>=event["time"]
     clock=lambda t:datetime.fromtimestamp(t,ZoneInfo("Europe/Istanbul")).strftime("%H:%M")
@@ -45,7 +47,7 @@ def reaction_card(event,path,asset="BIST 100"):
         label(x,752,sub,26,muted,"regular")
     label(60,865,"HAREKET NASIL OKUNMALI?",26,gold)
     change="yükseldi" if row["change"]>0 else "geriledi" if row["change"]<0 else "değişmedi"
-    typeset(d,("Endeks ölçüm aralığında "+change+". Hareketin genele yayılıp yayılmadığını anlamak için yükselen ve düşen hisse sayıları ile sektörlerin işlem hacmi birlikte izlenmeli." if bist else asset+" ölçüm aralığında "+change+". Bu değişim tek başına haberin fiyat hareketine neden olduğunu göstermez."),(58,915,1536,1080),38,30,"regular",white)
+    typeset(d,("Endeks ölçüm aralığında "+change+". Hareketin genele yayılıp yayılmadığını anlamak için yükselen ve düşen hisse sayıları ile sektörlerin işlem hacmi birlikte izlenmeli." if bist else asset+" ölçüm aralığında "+change+". İlk kapanış "+num(row["first"])+", son kapanış "+num(row["last"])+". "),(58,915,1536,1080),38,30,"regular",white)
     d.line((60,1100,1540,1100),fill="#32536B",width=2)
     label(60,1139,"Haber  /  "+event["source"]+"      •      Dakikalık kapanışlar  /  "+row["provider"],24,muted,"regular")
     label(1540,1139,"YAYIN  "+clock(event["time"])+" TSİ",24,gold,"bold","rt")
