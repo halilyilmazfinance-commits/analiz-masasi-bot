@@ -9580,7 +9580,8 @@
     1797322375.2401414,
     1797325989.051462,
     1797332259.9243646,
-    1797335904.62783
+    1797335904.62783,
+    1797349886.6187942
   ],
   "pending": null,
   "last_submit": 1797348202.5098336,
@@ -9696,7 +9697,7 @@
       "Metin doğrulama veya önem puanı": 9,
       "Asgari yayın aralığı": 15,
       "Bağımsız teyit eksik": 36,
-      "teyitli": 3,
+      "teyitli": 4,
       "Yayın aralığı": 1,
       "Ürün ile haber arasında kaynak kanıtı yok": 2
     }
@@ -9816,7 +9817,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797349881.725697
+      "checked_at": 1797349886.6188188
     },
     "ecb:2026-12-17": {
       "name": "ECB policy decision",
@@ -9827,7 +9828,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797349881.725697
+      "checked_at": 1797349886.6188188
     },
     "ppi:2026-12-15": {
       "name": "Producer Price Index",
@@ -9838,7 +9839,7 @@
       "link": "",
       "delay": null,
       "reason": "Ürün ile haber arasında kaynak kanıtı yok",
-      "checked_at": 1797349881.725697,
+      "checked_at": 1797349886.6188188,
       "alert_attempt": 1797343997.1259277,
       "alert_sent": 1797343997.1259277
     }
@@ -12230,6 +12231,20 @@
           "reason": "Editör değerlendirmesi bekleniyor",
           "retry_at": 1797350773.5368075,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "BLS veri masası": {
+          "time": 1797349873.5368075,
+          "status": "seçildi",
+          "reason": "Yayın öncesi medya ve kota kontrolü",
+          "retry_at": 1797350773.5368075,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Doğrulama": {
+          "time": 1797349873.5368075,
+          "status": "teyitli",
+          "reason": "Kaynak, rakam, ürün ve biçim denetimleri geçti",
+          "retry_at": 1797350773.5368075,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         }
       },
       "history": [
@@ -12240,11 +12255,35 @@
           "retry_at": 1797350773.5368075,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Tarama"
+        },
+        {
+          "time": 1797349873.5368075,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797350773.5368075,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "BLS veri masası"
+        },
+        {
+          "time": 1797349873.5368075,
+          "status": "teyitli",
+          "reason": "Kaynak, rakam, ürün ve biçim denetimleri geçti",
+          "retry_at": 1797350773.5368075,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Doğrulama"
+        },
+        {
+          "time": 1797349873.5368075,
+          "status": "seçildi",
+          "reason": "Yayın öncesi medya ve kota kontrolü",
+          "retry_at": 1797350773.5368075,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "BLS veri masası"
         }
       ],
       "time": 1797349873.5368075,
-      "status": "bulundu",
-      "reason": "Editör değerlendirmesi bekleniyor",
+      "status": "seçildi",
+      "reason": "Yayın öncesi medya ve kota kontrolü",
       "retry_at": 1797350773.5368075,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
@@ -399861,73 +399900,12 @@
       "retry_condition": "Eski haber yeniden yayımlanmaz; yeni tarihli gelişme gerekir"
     }
   },
-  "local_editor_status": {
-    "Seans ve veri karşılaştırması": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Dış denge editörü": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Türkiye politika masası": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Teyit masası": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Veri teyidi": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Büyüme verisi": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Piyasa tepkisi": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Yerel editör": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Veri editörü": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Faiz karar editörü": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Fon ve enerji editörü": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Takvim editörü": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Enerji ticareti": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Çapraz piyasa teyidi": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Yerel metin analizi": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    }
-  },
+  "local_editor_status": {},
   "calendar_alert_attempt": 1797144144.0781581,
-  "selected_editor": "Seans ve veri karşılaştırması",
+  "selected_editor": "BLS veri masası",
   "media_meter": {
     "limit": 360,
-    "after": 1797339504.0810728
+    "after": 1797353486.0754888
   },
   "scan_clock": {
     "started": 1797349336.7631059,
