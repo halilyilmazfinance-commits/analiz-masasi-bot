@@ -11162,7 +11162,8 @@
     1797430311.9897704,
     1797431146.696046,
     1797431175.2396343,
-    1797431697.4315393
+    1797431697.4315393,
+    1797431734.7035794
   ],
   "gemini_after": 1796752376.5823908,
   "alert_levels": {
@@ -11428,7 +11429,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797431729.5042179
+      "checked_at": 1797431734.7036707
     },
     "ecb:2026-12-17": {
       "name": "ECB policy decision",
@@ -11439,7 +11440,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797431729.5042179
+      "checked_at": 1797431734.7036707
     },
     "ppi:2026-12-15": {
       "name": "Producer Price Index",
@@ -11450,7 +11451,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2132866201940271134",
       "delay": 8504,
       "reason": "",
-      "checked_at": 1797431729.5042179,
+      "checked_at": 1797431734.7036707,
       "alert_attempt": 1797343997.1259277,
       "alert_sent": 1797343997.1259277
     }
@@ -16458,30 +16459,14 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Gemini": {
-          "time": 1797431131.262788,
+          "time": 1797431683.069396,
           "status": "reddedildi",
           "reason": "Bağımsız teyit eksik",
-          "retry_at": 1797432031.262788,
+          "retry_at": 1797432583.069396,
           "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         }
       },
       "history": [
-        {
-          "time": 1797426843.472061,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797427743.472061,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Piyasa tepkisi"
-        },
-        {
-          "time": 1797426843.472061,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797427743.472061,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Yerel editör"
-        },
         {
           "time": 1797426843.472061,
           "status": "taslak yok",
@@ -16593,13 +16578,29 @@
           "retry_at": 1797432031.262788,
           "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
           "editor": "Gemini"
+        },
+        {
+          "time": 1797431683.069396,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797432583.069396,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
+        },
+        {
+          "time": 1797431683.069396,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797432583.069396,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Gemini"
         }
       ],
       "time": 1797431683.069396,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "reddedildi",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797432583.069396,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "a010d1ace8169b32c951859d1120174d1a175b4a493d8668fcd2204bdf527627": {
       "id": "a010d1ace8169b32c951859d1120174d1a175b4a493d8668fcd2204bdf527627",
