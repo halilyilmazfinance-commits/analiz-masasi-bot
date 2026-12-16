@@ -1,0 +1,46 @@
+name: Repository privacy
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python .github/privacy.py
+  redact:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    concurrency: analiz-masasi-publisher
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Verify all snapshots and remove personal author email
+        shell: python
+        run: |
+          import subprocess as sp, re
+          def git(*args, data=None):
+              return sp.check_output(["git", *args], input=data)
+          head=git("rev-parse","HEAD").decode().strip()
+          log=git("log","--format=%ae%n%ce",head)
+          if b"@gmail.com" in log.lower():
+              raw=git("fast-export","--no-data",head)
+              ref=b"refs/heads/privacy-check"
+              raw=re.sub(rb"(?m)^(commit|reset) [^\n]+",rb"\1 "+ref,raw)
+              raw=re.sub(rb"(?im)^(author|committer) [^\n]*<[^>\n]+@gmail\.com> ",rb"\1 Project Editor <editor@users.noreply.github.com> ",raw)
+              git("fast-import","--quiet",data=raw)
+              new=git("rev-parse",ref.decode()).decode().strip()
+              assert git("log","--format=%T%x00%at%x00%ct%x00%B",head)==git("log","--format=%T%x00%at%x00%ct%x00%B",new)
+              assert b"@gmail.com" not in git("log","--format=%ae%n%ce",new).lower()
+              print("Verified",len(log.splitlines())//2)
+              git("push","--force-with-lease=refs/heads/main:"+head,"origin",new+":refs/heads/main")

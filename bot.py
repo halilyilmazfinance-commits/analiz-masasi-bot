@@ -14,6 +14,7 @@ def save(s):
     subprocess.run(["git","add","-f","state.json"],check=True)
     diff=subprocess.run(["git","diff","--cached","--quiet"])
     if diff.returncode==1:
+        subprocess.run(["python",".github/privacy.py","--staged"],check=True)
         subprocess.run(["git","commit","-m","Update bot state"],check=True,stdout=subprocess.DEVNULL)
         for delay in (0,2,5,10):
             if delay: time.sleep(delay)
