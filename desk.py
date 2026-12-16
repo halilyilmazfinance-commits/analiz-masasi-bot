@@ -30,7 +30,9 @@ def rank(state,items,now):
     from strategy import urgent
     for i in items:
         breaking=bool(topic(i) or important(i) or urgent(i))
-        i["priority"]=int(50*breaking+20*bool(i.get("primary"))+15*bool(comparison(i))
+        from equities import identify
+        bist=identify(i["title"]) or re.search(r"BIST 100|Borsa İstanbul",i["title"],re.I)
+        i["priority"]=int(23*bool(bist)+50*breaking+20*bool(i.get("primary"))+15*bool(comparison(i))
                           +max(0,15-max(0,now-i["stamp"])//300))
     return sorted(items,key=lambda i:(i["priority"],i["stamp"]),reverse=True)
 

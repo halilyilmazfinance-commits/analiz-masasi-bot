@@ -65,6 +65,11 @@ def roots(text):
     return {t[:5] for t in re.findall(r"[^\W\d_]{3,}",text.lower()) if t not in GENERIC}
 
 
+from equities import NAMES,anchor
+from topics import pool as topic_pool
+for code in NAMES:
+    RULES[code]=(anchor(code),"hisse|pay|talep|gelir|kâr",code+" BIST Borsa Hisse HisseSenedi Borsaİstanbul")
+
 def build(item,x,preferred=()):
     if x.get("stars") not in (2,3) or type(x.get("stars")) is not int:
         raise FormatError("Önem yıldızı eksik")
@@ -119,16 +124,16 @@ def build(item,x,preferred=()):
     if ABSOLUTE.search(question) or not numbers(headline+" "+question).issubset(numbers(data)):
         raise FormatError("Başlık veya soruda doğrulanmamış iddia")
     tags.extend(tag for pattern,tag in EXTRA if re.search(pattern,data,re.I))
-    tags+=["PiyasaAnalizi","Ekonomi"]
+    tags=list(topic_pool(headline+" "+" ".join(used),tags))
     tags=list(dict.fromkeys(tags))
-    priority={t.lstrip("#"):n for n,t in enumerate(preferred)}
-    tags=tags[:1]+sorted(tags[1:],key=lambda t:priority.get(t,len(priority)))
+    priority={t.lstrip("#"):n for n,t in enumerate(preferred) if t.lstrip("#") in tags[:7]}
+    tags=tags[:2]+sorted(tags[2:],key=lambda t:priority.get(t,len(priority)))
     prefix="★"*x["stars"]+" "+headline
     short="\n".join(DISPLAY.get(r["asset"],r["asset"])+" "+DIRECTIONS[r["direction"]] for r in impacts)
     actions=x.get("cta","yorum")
     invitation={"dm":"Genel sorular için DM.","takip":"Gelişmeleri takip edin."}.get(actions)
     def fit(lines):
-        for count in range(min(8,len(tags)),0,-1):
+        for count in range(min(15,len(tags)),0,-1):
             for call in ([invitation,None] if invitation else [None]):
                 parts=[prefix,lines]+([question] if lines==short+" • Gerekçe görselde." else [])+([call] if call else [])+[" ".join("#"+t for t in tags[:count])]
                 body="\n".join(parts)
@@ -137,7 +142,7 @@ def build(item,x,preferred=()):
     full=fit("\n".join(reasons))
     if len(impacts)>1:
         grouped=fit(short+"\n"+impacts[0]["reason"].rstrip(".")+". Ayrıntılar görselde.")
-        if grouped and (not full or full[1]<min(7,grouped[1])):
+        if grouped and (not full or full[1]<min(10,grouped[1])):
             full=grouped
     compact=fit(short+" • Gerekçe görselde.")
     if not full and not compact: raise FormatError("Zorunlu alanlar X sınırına sığmıyor")

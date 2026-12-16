@@ -14,6 +14,18 @@ LIMITS={"Altın vadeli":.65,"Gümüş vadeli":1.0,"WTI vadeli":1.1,"Brent vadeli
 KEYS={"Altın vadeli":r"ons altın|gold|fed\b|tüfe|tahvil","Gümüş vadeli":r"gümüş|silver|fed\b",
       "WTI vadeli":r"petrol|hürmüz|opec|oil\b","Brent vadeli":r"petrol|hürmüz|opec|brent",
       "Bitcoin":r"bitcoin|\bbtc\b|kripto"}
+from equities import NAMES
+EQUITIES=tuple(NAMES)[:24]
+SYMBOLS.update({code:code+".IS" for code in EQUITIES})
+LIMITS.update({code:1.0 for code in EQUITIES})
+def active(now):
+    selected=[name for name in SYMBOLS if name not in EQUITIES]
+    local=clock(now)
+    if local.weekday()<5 and 615<=local.hour*60+local.minute<=1100:
+        start=(local.minute//10%3)*8
+        selected.extend(EQUITIES[start:start+8])
+    return selected
+
 def fetch(name,now,backup=False):
     sym=SYMBOLS[name]
     if name=="Bitcoin" and not backup:
@@ -25,6 +37,7 @@ def fetch(name,now,backup=False):
     r.raise_for_status()
     result=r.json()["chart"]["result"][0]
     if result["meta"]["symbol"]!=sym: raise ValueError("symbol")
+    if name in EQUITIES and result["meta"].get("currency")!="TRY": raise ValueError("currency")
     return dict(zip(result["timestamp"],result["indicators"]["quote"][0]["close"])),"Yahoo Finance"
 
 def window(data,now,end=None):
@@ -60,7 +73,7 @@ def scan(s,now,reader=fetch):
         return name,None,dict(status="veri eksik veya gecikmiş",failures=failures,after=now+min(3600,600*failures))
     sources={}
     with ThreadPoolExecutor(4) as pool:
-        for name,series,info in pool.map(read,SYMBOLS):
+        for name,series,info in pool.map(read,active(now)):
             health[name]=info
             if series: sources[name]=series
     candidates=[]
@@ -73,7 +86,7 @@ def scan(s,now,reader=fetch):
         # Reject single-bar spikes that have already reversed.
         if (row["values"][-2]/row["values"][0]-1)*100*(1 if row["change"]>0 else -1)<LIMITS[name]*.55: continue
         row.update(asset=name,context={})
-        for other in ("DXY","ABD 10 yıllık getirisi"):
+        for other in (() if name in EQUITIES else ("DXY","ABD 10 yıllık getirisi")):
             if other in sources:
                 ref=window(sources[other],now,row["end"])
                 if ref: row["context"][other]=ref
@@ -103,6 +116,7 @@ def attribution(first,second):
     return matches[0] if len(matches)==1 else ""
 
 def related(row,items,s):
+    if row["asset"] in EQUITIES: return ""
     # No causal assertion. Show only an already verified headline with its own receipt.
     def matches(t): return re.search(KEYS[row["asset"]],t,re.I)
     peers=[i for i in items if 0<=row["end"]-i["stamp"]<=3600 and matches(i["title"])]
@@ -147,12 +161,15 @@ def commentary(row):
     if row.get("driver") and row.get("related") and clean(row["related"]):
         highlight="İki kaynağın işaret ettiği olası etken • "+row["driver"]+". "+row["related"]
     line=describe(row) or "15 DAKİKALIK NET DEĞİŞİM    "+("+" if up else "−")+price(row,abs(vals[-1]-vals[0]))+" USD"
+    if row["asset"] in EQUITIES:
+        return line.replace(" USD"," TL"),highlight.replace(" dolar "," TL ")
     return line,highlight
 
 def caption(row,title,tags):
     vals=row["values"]
     interval=f'{clock(row["start"]):%H:%M}–{clock(row["end"]):%H:%M} TSİ'
     detail=f'{price(row,vals[0])} → {price(row,vals[-1])} USD'
+    if row["asset"] in EQUITIES: detail=detail.replace(" USD"," TL")
     note=("Olası etken • "+row["driver"]) if row.get("driver") else commentary(row)[1].split(". ")[0]+"."
     return f"{title}\n{interval}  |  {detail}\n{note}\n{tags} #Piyasa #Finans #Ekonomi #AnalizMasası"
 
@@ -190,7 +207,7 @@ def chart(row,path):
     if not clean((line,text)): raise ValueError("Yayın dili")
     label(64,872,line,27,gold)
     typeset(d,text,(64,931,1530,1096),33,22,"regular",white,True)
-    units="USD/ons" if row["asset"] in ("Altın vadeli","Gümüş vadeli") else "USD/BTC" if row["asset"]=="Bitcoin" else "USD/varil"
+    units="TL" if row["asset"] in EQUITIES else "USD/ons" if row["asset"] in ("Altın vadeli","Gümüş vadeli") else "USD/BTC" if row["asset"]=="Bitcoin" else "USD/varil"
     label(64,1128,row["source"]+"   •   "+units+"   •   Dakikalık kapanışlar   •   "+SYMBOLS[row["asset"]],24,muted)
     im.save(path)
 
@@ -201,9 +218,13 @@ def publish(s,save,now,budget,items):
     from strategy import reserve
     if s.get("pending") or room(s,now,budget)<=reserve(s,now) or now-max(s.get("last_sent",0),s.get("last_submit",0))<1800: return False
     recent=[e for e in s.get("events",[]) if e.get("kind")=="hareket" and now-e["time"]<86400]
-    if len(recent)>=2: return False
-    for row in s.get("moves",[]):
+    if len(recent)>=5: return False
+    for row in sorted(s.get("moves",[]),key=lambda r:r["asset"] not in EQUITIES):
         name=row["asset"]
+        if name in EQUITIES:
+            if any(e.get("market")==name for e in recent): continue
+            if sum(e.get("market") in EQUITIES for e in recent)>=3: continue
+        elif sum(e.get("market") not in EQUITIES for e in recent)>=3: continue
         if now-row["end"]>1200 or any(now-e["time"]<10800 and (e.get("market")==name or {name,e.get("market")}=={"WTI vadeli","Brent vadeli"}) for e in recent): continue
         key="move-"+SYMBOLS[name]+"-"+str(row["end"])
         if key in s.get("seen",{}): continue
@@ -211,8 +232,9 @@ def publish(s,save,now,budget,items):
         arrow="⬆️" if row["change"]>0 else "⬇️"
         title=f'{name} {arrow} 15 dakikada %{abs(row["change"]):.2f} {"yükseldi" if row["change"]>0 else "düştü"}'.replace(".",",")
         url=("https://www.coinbase.com/price/bitcoin" if row["source"]=="Coinbase" else "https://finance.yahoo.com/quote/"+SYMBOLS[name]+"/")
-        tags={"Altın vadeli":"#Altın #Gold #Emtia","Gümüş vadeli":"#Gümüş #Silver #Emtia","WTI vadeli":"#WTI #Petrol #Enerji","Brent vadeli":"#Brent #Petrol #Enerji","Bitcoin":"#Bitcoin #BTC #Kripto"}[name]
-        body=caption(row,title,tags)
+        tags="#"+name+" #BIST #Hisse" if name in EQUITIES else {"Altın vadeli":"#Altın #Gold #Emtia","Gümüş vadeli":"#Gümüş #Silver #Emtia","WTI vadeli":"#WTI #Petrol #Enerji","Brent vadeli":"#Brent #Petrol #Enerji","Bitcoin":"#Bitcoin #BTC #Kripto"}[name]
+        from topics import tagged
+        body=tagged(caption(row,title,tags).rsplit("\n",1)[0],re.findall(r"#(\w+)",tags),url)
         from public_copy import clean
         if not clean(body): continue
         if not within_x_limit(body,url): continue

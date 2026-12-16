@@ -109,4 +109,8 @@ def publish_candidate(state, save, choice, now):
     record = dict(title=body, headline=body, url="", source="Analiz Masası", time=now,
                   kind="soru", cta=cta, series="Piyasa sohbeti", category="topluluk",
                   image=False, question=body, products=[], tags=[], evidence=[], interval=2700)
+    from topics import tagged
+    import re
+    body=tagged(body)
+    record["tags"]=re.findall(r"#\w+",body)
     return submit(state,save,event,body,"",channel(state,save),record)

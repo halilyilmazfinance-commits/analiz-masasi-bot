@@ -135,4 +135,8 @@ def publish_edition(s,save,entry,now):
             except Exception as err:
                 print("Tepki kartı hazırlanamadı",type(err).__name__)
             record["image"]=bool(assets)
+    from topics import tagged
+    import re
+    body=tagged(body)
+    record["tags"]=re.findall(r"#\w+",body)
     return submit(s,save,ident,body,assets,channel(s,save),record)

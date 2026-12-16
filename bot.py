@@ -363,6 +363,8 @@ def news(s,items=None):
 
     def local_stream():
         from local_editors import guarded
+        from equities import drafts as shares
+        yield from traced("BIST şirket masası",lambda:shares(items))
         from session_review import drafts as sessions
         yield from traced("Seans ve veri karşılaştırması",lambda:sessions(items,NOW))
         from balance_editor import drafts as balance_drafts
@@ -436,6 +438,9 @@ def news(s,items=None):
                 continue
             from session_review import exact
             scoped=label=="Seans ve veri karşılaştırması" and exact(draft,items,NOW)
+            if label=="BIST şirket masası":
+                from equities import drafts as shares
+                scoped=any(draft==d for d in shares(items))
             if draft is not reviewed and not scoped and not evidence_ok(item,items,x.get("evidence")):
                 refs=x.get("evidence") or []
                 quotes=[v.get("quote","") for v in refs if isinstance(v,dict) and isinstance(v.get("quote"),str)] if isinstance(refs,list) else []
@@ -456,7 +461,7 @@ def news(s,items=None):
             reject(item,label,"İzin verilmeyen DM çağrısı")
             continue
         trace_record(s,item,'Doğrulama','teyitli','Kaynak, rakam, ürün ve biçim denetimleri geçti',NOW)
-        interval=900 if score>=90 and x["stars"]==3 else (1800 if len(items)>=4 else 2700)
+        interval=900 if score>=90 and x["stars"]==3 else (1200 if len(items)>=4 else 1800)
         # A scheduled question or lesson should not block the first verified news after a long gap.
         if s.get("recovery") and s["events"] and s["events"][-1].get("kind") in ("soru","eğitim","özet","tepki") and not s.get("pending"):
             interval=900
