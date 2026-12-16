@@ -11407,9 +11407,9 @@
       "taranan": 83172,
       "eski": 67497,
       "kuyruktan_çıkan": 5,
-      "editoryal_ret": 120,
+      "editoryal_ret": 121,
       "Editör uygun taslak üretmedi": 67,
-      "Bağımsız teyit eksik": 39,
+      "Bağımsız teyit eksik": 40,
       "Metin doğrulama veya önem puanı": 1,
       "İkinci bağımsız kaynak bekleniyor": 11,
       "Asgari yayın aralığı": 7,
@@ -11431,9 +11431,9 @@
   },
   "editor_status": "gemini-3.1-flash-lite yanıt verdi",
   "last_news_scan": {
-    "time": 1797430277.3035753,
+    "time": 1797431131.262788,
     "reasons": [
-      "Editör uygun taslak üretmedi"
+      "Bağımsız teyit eksik"
     ]
   },
   "release_monitor": {
@@ -11508,7 +11508,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797431154.6757312
+      "checked_at": 1797431159.7787328
     },
     "ecb:2026-12-17": {
       "name": "ECB policy decision",
@@ -11519,7 +11519,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797431154.6757312
+      "checked_at": 1797431159.7787328
     },
     "ppi:2026-12-15": {
       "name": "Producer Price Index",
@@ -11530,7 +11530,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2132866201940271134",
       "delay": 8504,
       "reason": "",
-      "checked_at": 1797431154.6757312,
+      "checked_at": 1797431159.7787328,
       "alert_attempt": 1797343997.1259277,
       "alert_sent": 1797343997.1259277
     }
@@ -22103,30 +22103,14 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Gemini": {
-          "time": 1797430277.3035753,
+          "time": 1797431131.262788,
           "status": "reddedildi",
           "reason": "Bağımsız teyit eksik",
-          "retry_at": 1797431177.3035753,
+          "retry_at": 1797432031.262788,
           "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         }
       },
       "history": [
-        {
-          "time": 1797426843.472061,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797427743.472061,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Veri teyidi"
-        },
-        {
-          "time": 1797426843.472061,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797427743.472061,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Büyüme verisi"
-        },
         {
           "time": 1797426843.472061,
           "status": "taslak yok",
@@ -22238,13 +22222,29 @@
           "retry_at": 1797431177.3035753,
           "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
           "editor": "Gemini"
+        },
+        {
+          "time": 1797431131.262788,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797432031.262788,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
+        },
+        {
+          "time": 1797431131.262788,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797432031.262788,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Gemini"
         }
       ],
       "time": 1797431131.262788,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "reddedildi",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797432031.262788,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "ee35abd9c56bdaa795b8046efa440e27e95b45065620d2cb7d2c0c8274d9c223": {
       "id": "ee35abd9c56bdaa795b8046efa440e27e95b45065620d2cb7d2c0c8274d9c223",
