@@ -3,6 +3,7 @@ from equities import NAMES,EVENTS
 from quality import within_x_limit
 
 SETS=[
+ (r"ihalede|ihalesinde","İhale ŞirketHaberleri"),
  (r"borsa istanbul|\bbist|hisse|temettü|bedelsiz|bedelli","BIST Borsa Hisse HisseSenedi Borsaİstanbul PayPiyasası BorsaGündem BISTHaber"),
  (r"altın|gold|xauusd","Altın XAUUSD OnsAltın Gold Emtia DeğerliMetaller Forex Foreks"),
  (r"gümüş|silver|xagusd","Gümüş Silver XAGUSD Emtia DeğerliMetaller Forex Foreks"),

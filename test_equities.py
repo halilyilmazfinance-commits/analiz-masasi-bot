@@ -50,3 +50,14 @@ class EquityTests(unittest.TestCase):
         self.assertIn("#Foreks",body)
         self.assertNotIn("#BIST",body)
         self.assertTrue(10<=body.count("#")<=15)
+
+    def test_tender(self):
+        a,b=self.items
+        a["title"]="Europower Enerji, 329,3 milyon TL’lik ihalede birinci oldu"
+        b["title"]="Europower Enerji, 329,3 milyon TL’lik TEİAŞ ihalesinde birinci oldu"
+        d,=drafts([a,b])
+        audit(a,d)
+        self.assertIn("teklif",d["headline"])
+        self.assertNotIn("imzaladı",d["headline"])
+        b["title"]=b["title"].replace("329,3","328,3")
+        self.assertFalse(list(drafts([a,b])))
