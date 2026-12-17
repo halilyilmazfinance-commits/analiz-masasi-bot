@@ -119,7 +119,7 @@ def read(source,prev,now):
             sample=entries[0] if entries else {}
             print("Kaynak tanısı:",name,"kayıt",len(entries),"tarih",str(sample.get("published") or sample.get("updated") or "")[:40],"bağlantı",str(sample.get("link",""))[:130])
             raise ValueError("Tarihli yayıncı kaydı yok")
-        dated=[e for e in valid if not source.get("filter") or re.search(source["filter"],e["title"]+" "+e.get("link",""),re.I)]
+        dated=[e for e in valid if not source.get("filter") or re.search(source["filter"],e["title"]+" "+e.get("link","")+" "+str(e.get("summary",""))[:280],re.I)]
         rows=[parse_entry(e,source,now) for e in dated]
         rows=[r for r in rows if r]
         latest=max(calendar.timegm(e.get("published_parsed") or e["updated_parsed"]) for e in valid)

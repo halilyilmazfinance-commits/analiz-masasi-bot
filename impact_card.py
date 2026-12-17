@@ -162,11 +162,18 @@ def render_card(item,x,path="news.png"):
         if len(products)==1:
             explanation_top = y + 98
             d.text((718,y+54),"FİYATLAMAYI NE BELİRLER?",font=font(24,"bold"),fill=color,anchor="lt")
+        from market_events import indicator
+        note=indicator(x,product)
         if len(products)==1 and product["asset"]=="BIST 100" and session:
             typeset(d,product["reason"],(718,explanation_top,1535,y+226),36,21,"regular",ink,True)
             d.line((718,y+238,1535,y+238),fill="#BDC4BF",width=2)
             d.text((718,y+260),"İZLENECEK GÖSTERGELER",font=font(22,"bold"),fill=muted,anchor="lt")
             typeset(d,"Yükselen ve düşen hisse sayıları ile sektörlerin işlem hacmi, hareketin ne kadar yaygın olduğunu gösterir.",(718,y+300,1535,y+step-8),29,20,"regular",ink,True)
+        elif len(products)==1 and note and step>=365:
+            typeset(d,product["reason"],(718,explanation_top,1535,y+222),35,21,"regular",ink,True)
+            d.line((718,y+236,1535,y+236),fill="#BDC4BF",width=2)
+            d.text((718,y+250),"İZLENECEK GÖSTERGELER",font=font(22,"bold"),fill=muted,anchor="lt")
+            typeset(d,note,(718,y+287,1535,y+step-8),29,19,"regular",ink,True)
         else:
             typeset(d,product["reason"],(718,explanation_top,1535,y+step-10),44 if len(products)==1 else 32,20,"regular",ink,True)
     d.rectangle((0,1102,1599,1199),fill=ink)

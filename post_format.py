@@ -28,7 +28,7 @@ RULES={
  "Nasdaq":("nasdaq|semiconductor|yarı iletken|teknoloji hisseleri","teknoloji|çip|kâr|gelir|maliyet","Nasdaq Teknoloji Borsa HisseSenedi"),
  "S&P 500":("s&p 500|sp500|abd borsaları|us equities","kâr|faiz|değerleme|hisse","SP500 ABDBorsaları Borsa HisseSenedi"),
  "Dow Jones":("dow jones|dow industrial","sanayi|faiz|hisse|kâr","DowJones ABDBorsaları Borsa HisseSenedi"),
- "BIST 100":("bist|borsa istanbul|bist 100","hisse|kâr|faiz|borsa","BIST100 Borsaİstanbul HisseSenedi Borsa"),
+ "BIST 100":("bist|borsa istanbul|bist 100|yabancı yatırımcı.{0,95}(?:hisse|borsaya)","hisse|kâr|faiz|borsa","BIST100 Borsaİstanbul HisseSenedi Borsa"),
  "Yatırım fonları":("yatırım fon|investment fund|etf","fon|portföy|giriş|çıkış","YatırımFonları Fon Portföy SermayePiyasaları"),
  "Maden hisseleri":("kritik ham madde|critical mineral|critical raw material|madencilik|maden şirket","proje|tedarik|maden|finansman|maliyet|arz","Madencilik MadenHisseleri KritikMineraller Emtia Sanayi"),
  "Bakır":("bakır|copper","bakır|talep|arz|üretim","Bakır SanayiMetalleri Emtia Sanayi"),
@@ -100,7 +100,7 @@ def build(item,x,preferred=()):
             channel += "|fed|dolar|faiz|getiri"
         quote=clean(row.get("quote"),400)
         reason=clean(row.get("reason"),130)
-        if quote not in data or not re.search(signal,quote,re.I):
+        if quote not in " ".join(data.split()) or not re.search(signal,quote,re.I):
             raise FormatError("Ürün ile haber arasında kaynak kanıtı yok")
         if len(reason.split())<4 or not re.search(channel,reason,re.I) or ABSOLUTE.search(reason):
             raise FormatError("Ekonomik gerekçe eksik veya kesin yön içeriyor")

@@ -236,10 +236,12 @@ def _main(s):
     import strategy
     strategy.track(s,items,NOW)
     scanned=items[:]
-    critical=[i for i in items if strategy.urgent(i) or (topic(i) or important(i)) and (i.get("primary") or re.search(r"açıklandı|artırdı|indirdi|sabit tuttu|arttı|azaldı|düştü|yükseldi|geriledi|aştı|beklentinin|beklentilerin|released",i["title"],re.I))]
+    from market_events import drafts as event_pairs
+    paired={ref["id"] for d in event_pairs(items,NOW) if d["stars"]==3 for ref in d["evidence"]}
+    critical=[i for i in items if i["id"] in paired or strategy.urgent(i) or (topic(i) or important(i)) and (i.get("primary") or re.search(r"açıklandı|artırdı|indirdi|sabit tuttu|arttı|azaldı|düştü|yükseldi|geriledi|aştı|beklentinin|beklentilerin|released",i["title"],re.I))]
     if critical:
         families={topic(i) for i in critical if topic(i)}
-        critical=[i for i in items if topic(i) in families or important(i) or strategy.urgent(i)]
+        critical=[i for i in items if i["id"] in paired or topic(i) in families or important(i) or strategy.urgent(i)]
         if not s.get("pending") and NOW-max(s.get("last_sent",0),s.get("last_submit",0))>=900:
             from context_editor import expand
             expand(s,critical,NOW)
@@ -256,6 +258,15 @@ def _main(s):
             if lag<3600:
                 save(s)
                 return
+    try:
+        from x_brief import scheduled
+        if scheduled(s,save,time.time(),budget):return
+    except Exception as exc:
+        if s.get("pending"):raise
+        print("Bülten kontrolü",type(exc).__name__)
+    if desk.local(now).hour==9 and desk.local(now).minute>=45:
+        save(s)
+        return
     import radar
     if s.get("sources") and not s.get("pending"):
         radar.scan(s,time.time())
@@ -287,7 +298,7 @@ def _main(s):
             collect_metrics(s,save,now)
             return
         if not healthy or strategy.defer_optional(s,now,budget): return
-        planned=desk.extra(s,now,budget) or edition(s,now,budget) or desk.extra(s,now,budget,education=True)
+        planned=desk.extra(s,now,budget) or (edition(s,now,budget) if desk.local(now).hour>=12 else None) or desk.extra(s,now,budget,education=True)
         if planned and publish_edition(s,save,planned,now):
             collect_metrics(s,save,now)
     if items:
@@ -390,6 +401,9 @@ def news(s,items=None):
     def drafts():
         from macro_feed import drafts as direct_drafts
         yield from direct_drafts(items)
+        from market_events import drafts as verified_events
+        for candidate in verified_events(items,NOW):
+            yield "Olay karşılaştırması",candidate
         from desk import ordered
         yield from ordered(local_stream(),by_id,s)
         from market_wire import drafts as wire_drafts
@@ -438,6 +452,9 @@ def news(s,items=None):
                 continue
             from session_review import exact
             scoped=label=="Seans ve veri karşılaştırması" and exact(draft,items,NOW)
+            if label=="Olay karşılaştırması":
+                from market_events import drafts as verified_events
+                scoped=any(draft==d for d in verified_events(items,NOW))
             if label=="BIST şirket masası":
                 from equities import drafts as shares
                 scoped=any(draft==d for d in shares(items))

@@ -15,15 +15,15 @@ KEYS={"Altın vadeli":r"ons altın|gold|fed\b|tüfe|tahvil","Gümüş vadeli":r"
       "WTI vadeli":r"petrol|hürmüz|opec|oil\b","Brent vadeli":r"petrol|hürmüz|opec|brent",
       "Bitcoin":r"bitcoin|\bbtc\b|kripto"}
 from equities import NAMES
-EQUITIES=tuple(NAMES)[:24]
+EQUITIES=tuple(NAMES)
 SYMBOLS.update({code:code+".IS" for code in EQUITIES})
 LIMITS.update({code:1.0 for code in EQUITIES})
 def active(now):
     selected=[name for name in SYMBOLS if name not in EQUITIES]
     local=clock(now)
     if local.weekday()<5 and 615<=local.hour*60+local.minute<=1100:
-        start=(local.minute//10%3)*8
-        selected.extend(EQUITIES[start:start+8])
+        start=(local.minute//10)*8
+        selected.extend((EQUITIES*2)[start:start+8])
     return selected
 
 def fetch(name,now,backup=False):

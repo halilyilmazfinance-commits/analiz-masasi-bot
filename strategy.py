@@ -8,6 +8,8 @@ from event_desk import topic
 CRISIS=re.compile(r"\b(?:war breaks out|ceasefire|sanctions imposed|imposes sanctions|military strike|invades|missile attack|ateşkes|yaptırım|ambargo|savaş ilan|füze saldırı|boğazı kapat|askeri operasyon|hava saldırısı)",re.I)
 def urgent(i):
     t=i["title"]
+    from market_events import oil
+    if oil((t+" "+i.get("summary",""))[:395]): return True
     return bool(CRISIS.search(t) and not re.search(r"\?|ihtimal|bekleniyor|senaryo|olabilir|söylenti|rumou?r|could|might",t,re.I))
 
 def reserve(s,now):

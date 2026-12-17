@@ -20,7 +20,7 @@ EVENTS=[
  (r"ihale(?:de|sinde) (?:birinci oldu|en iyi teklifi verdi)\b","İhalede en iyi teklifi verdi","Hisseye etkisi sözleşmeye bağlı. En iyi teklif henüz kesin gelir anlamına gelmez.","İhale ŞirketHaberleri")]
 
 def identify(title):
-    if re.search(r"\?|iddia|beklen|başvur|teklif|öner|iptal|redd|onaylanmad|planlı|hedef|ödemeyecek|dağıtmayacak|öncesi|öneri|onayına",title,re.I): return
+    if re.search(r"\?|iddia|beklen|başvur|(?<!en iyi )teklif|öner|iptal|redd|onaylanmad|planlı|hedef|ödemeyecek|dağıtmayacak|öncesi|öneri|onayına",title,re.I): return
     codes=[k for k in NAMES if re.search(anchor(k),title,re.I)]
     matches=[j for j,e in enumerate(EVENTS) if re.search(e[0],title,re.I)]
     if len(codes)==len(matches)==1: return codes[0],matches[0]
@@ -46,9 +46,9 @@ def drafts(items):
                 if not amount(a): continue
                 peers=[b for b in peers if amount(b) and amount(a)[1]==amount(b)[1]]
                 if not peers: continue
-                headline="İhalede en iyi teklif "+amount(a)[0]
             if any(nums(a) and nums(b) and nums(a)!=nums(b) for b in peers): continue
             _,headline,reason,tags=EVENTS[j]
+            if j==5:headline="İhalede en iyi teklif "+amount(a)[0]
             x=make(a,code+" • "+headline,code,reason,a["title"].lstrip("#"),"bist-"+code+"-"+str(j),"macro",2)
             x["series"]="Borsa İstanbul"
             x["evidence"]=[dict(id=i["id"],quote=i["title"]) for i in (a,peers[0])]
