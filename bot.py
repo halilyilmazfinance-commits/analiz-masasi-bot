@@ -225,6 +225,15 @@ def _main(s):
     from daily_editions import edition, publish_edition
     now=time.time()
     budget=daily_budget(s,now)
+    dt=datetime.fromtimestamp(now,ZoneInfo("Europe/Istanbul"))
+    minute=dt.hour*60+dt.minute
+    if s.get("sources") and 1230<=minute<1260:
+        try:
+            from evening import run
+            if run(s,save,now,budget):return
+        except Exception as exc:
+            if s.get("pending"):raise
+            print("Akşam bülteni",type(exc).__name__)
     from event_desk import topic
     import desk
     s["recovery"]=desk.supervise(s,NOW,notify)
@@ -236,6 +245,11 @@ def _main(s):
     import strategy
     strategy.track(s,items,NOW)
     scanned=items[:]
+    try:
+        from evening import remember
+        remember(s,scanned,NOW)
+    except Exception as exc:
+        print("Akşam arşivi",type(exc).__name__)
     from market_events import drafts as event_pairs
     paired={ref["id"] for d in event_pairs(items,NOW) if d["stars"]==3 for ref in d["evidence"]}
     critical=[i for i in items if i["id"] in paired or strategy.urgent(i) or (topic(i) or important(i)) and (i.get("primary") or re.search(r"açıklandı|artırdı|indirdi|sabit tuttu|arttı|azaldı|düştü|yükseldi|geriledi|aştı|beklentinin|beklentilerin|released",i["title"],re.I))]
@@ -264,6 +278,7 @@ def _main(s):
     except Exception as exc:
         if s.get("pending"):raise
         print("Bülten kontrolü",type(exc).__name__)
+    if 1215<=minute<1230:return
     if desk.local(now).hour==9 and desk.local(now).minute>=45:
         save(s)
         return
@@ -348,7 +363,8 @@ def news(s,items=None):
     today=sum(day(t)==day(NOW) for t in recent)
     last=max(s.get("last_sent",0),s.get("last_submit",0))
     from engagement import today_questions
-    reserved=max(0,2-len(today_questions(s,NOW)))
+    from engagement import evening_slot
+    reserved=max(0,2-len(today_questions(s,NOW)))+evening_slot(s,NOW)
     if today>=12-reserved or len(recent)>=360-reserved or NOW-last<900:
         finish("Günlük yayın kotası" if today>=12-reserved else "Aylık yayın kotası" if len(recent)>=360-reserved else "Asgari yayın aralığı")
         return
@@ -483,7 +499,7 @@ def news(s,items=None):
         if s.get("recovery") and s["events"] and s["events"][-1].get("kind") in ("soru","eğitim","özet","tepki") and not s.get("pending"):
             interval=900
         from strategy import reserve,urgent
-        protected=reserved if family or urgent(item) or x["stars"]==3 else reserve(s,NOW)
+        protected=reserved if family or urgent(item) or x["stars"]==3 else reserve(s,NOW)+evening_slot(s,NOW)
         if len(recent)>=360-protected or today>=max(0,daily_budget(s,NOW)-protected):
             reject(item,label,"Günlük yayın bütçesi")
             continue

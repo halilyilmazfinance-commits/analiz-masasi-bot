@@ -3,6 +3,9 @@ from equities import NAMES,EVENTS
 from quality import x_weight
 
 SETS=[
+ (r"akşam bülteni","AkşamBülteni Piyasalar Ekonomi Finans PiyasaAnalizi KüreselPiyasalar Yatırım GününÖzeti Borsa Piyasa"),
+ (r"nasdaq 100","Nasdaq100 Nasdaq Teknoloji"),
+ (r"dax 40","DAX40 Almanya Avrupa"),
  (r"hürmüz|hormuz","Hürmüz Petrol Brent WTI Enerji HamPetrol Tanker Navlun Emtia Jeopolitik"),
  (r"sabah bülteni","SabahBülteni Piyasalar Ekonomi Finans Gündem KüreselPiyasalar PiyasaAnalizi VeriTakvimi Yatırım Borsa"),
 

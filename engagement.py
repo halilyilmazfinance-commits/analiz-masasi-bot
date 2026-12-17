@@ -43,7 +43,11 @@ def today_questions(state, now):
             and datetime.fromtimestamp(t, ISTANBUL).date()==day]
 
 
-def room(state, now, budget):
+def evening_slot(state,now):
+    dt=datetime.fromtimestamp(now,ISTANBUL)
+    return int(dt.hour*60+dt.minute<1260 and "edition-"+str(dt.date())+"-aksam" not in state.get("seen",{}))
+
+def room(state, now, budget, evening=False):
     day = datetime.fromtimestamp(now, ISTANBUL).date()
     recent = [t for t in state.get("submissions",[]) if now-t<30*DAY]
     today = sum(datetime.fromtimestamp(t, ISTANBUL).date()==day for t in recent)
@@ -52,7 +56,7 @@ def room(state, now, budget):
         return 0
     if any(sum(now-t<span for t in calls)+5>cap for span,cap in ((900,150),(DAY,600),(30*DAY,850))):
         return 0
-    return max(0,min(12-today,budget-today,360-len(recent)))
+    return max(0,min(12-today,budget-today,360-len(recent))-(0 if evening else evening_slot(state,now)))
 
 
 def candidate(state, now, daily_budget):

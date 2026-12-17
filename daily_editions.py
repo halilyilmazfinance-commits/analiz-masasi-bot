@@ -62,15 +62,6 @@ def edition(state,now,budget):
             result=make("sabah","Sabah izleme listesi\nDünden: "+e["headline"]+"\nBugünün odağı: "+p["asset"]+". "+p["reason"],e["url"],[e["link"]])
             if result: return result
     today=[e for e in stories if datetime.fromtimestamp(e["time"],ISTANBUL).date()==day]
-    if 18<=local.hour and eligible("aksam"):
-        unique={}
-        for e in today: unique[e.get("story_key") or e["url"]]=e
-        if len(unique)>=2:
-            first,last=list(unique.values())[-2:]
-            body="Akşam özeti\n• "+first["headline"]+"\n• "+last["headline"]
-            # Each headline carries its own source; X shortens each link to 23 characters.
-            if within_x_limit(body+" "+"x"*23,last["url"]):
-                return ("edition-"+str(day)+"-aksam","Akşam özeti\n• "+first["headline"]+" "+first["url"]+"\n• "+last["headline"]+" "+last["url"],"aksam",[first["link"],last["link"]])
     if 11<=local.hour<23:
         count=sum(k.startswith("edition-"+str(day)+"-analiz-") for k in seen)
         if count>=2: return
