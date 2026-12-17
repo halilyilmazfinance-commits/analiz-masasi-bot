@@ -112,5 +112,6 @@ def publish_candidate(state, save, choice, now):
     from topics import tagged
     import re
     body=tagged(body)
+    if not body: return False
     record["tags"]=re.findall(r"#\w+",body)
     return submit(state,save,event,body,"",channel(state,save),record)

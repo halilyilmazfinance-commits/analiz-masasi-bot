@@ -36,10 +36,13 @@ def hashtag_policy(text,category,ident,preferred=()):
     return text
 
 
-def within_x_limit(text,url):
+def x_weight(text):
     # Conservative for emoji sequences: may over-count a joined sequence but never split one.
     body=unicodedata.normalize("NFC",text)
     def weight(c):
         cp=ord(c)
         return 1 if cp<=0x10ff or 0x2000<=cp<=0x200d or 0x2010<=cp<=0x201f or 0x2032<=cp<=0x2037 else 2
-    return url.startswith("https://") and sum(map(weight,body))+1+23<=280
+    return sum(map(weight,re.sub(r"https?://\S+", "x"*23, body)))
+
+def within_x_limit(text,url):
+    return url.startswith("https://") and x_weight(text)+24<=280

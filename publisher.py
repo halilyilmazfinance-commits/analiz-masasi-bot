@@ -90,6 +90,10 @@ def publish(s,save,item,x):
             return False
     if not full:
         return False
+    from topics import tagged,hashtags
+    ready=tagged(full[0],hashtags(full[0]),item["url"])
+    if not ready: return False
+    full=(ready,len(hashtags(ready)),full[2])
     assets=""
     try:
         if os.getenv("CLOUDINARY_FREE_TIER")!="true":
@@ -134,6 +138,19 @@ def submit(s,save,event_id,text,assets,c,record,critical=False):
     if not clean(text) or blocked(s,text,record):
         s["copy_blocks"]=s.get("copy_blocks",0)+1
         return False
+    from topics import tagged,hashtags
+    from quality import x_weight
+    from post_format import RULES
+    approved=set()
+    for product in record.get("products",[]):
+        rule=RULES.get(product.get("asset"))
+        if rule: approved.update(rule[2].split())
+    text=tagged(text,[t for t in hashtags(text) if t in approved])
+    final=hashtags(text)
+    if not 10<=len(final)<=15 or len(set(t.casefold() for t in final))!=len(final) or x_weight(text)>280 or not clean(text):
+        s["hashtag_blocks"]=s.get("hashtag_blocks",0)+1
+        return False
+    record["tags"]=["#"+tag for tag in final]
     # Persist intent BEFORE mutation. Never automatically retry an uncertain submission.
     record["submitted_text"]=text
     s["pending"]={"event":event_id,"started":now,"text":text,"record":record,"critical":critical,"phase":"prepared"}

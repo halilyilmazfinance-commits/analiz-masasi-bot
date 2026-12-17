@@ -236,7 +236,7 @@ def publish(s,save,now,budget,items):
         from topics import tagged
         body=tagged(caption(row,title,tags).rsplit("\n",1)[0],re.findall(r"#(\w+)",tags),url)
         from public_copy import clean
-        if not clean(body): continue
+        if not body or not clean(body): continue
         if not within_x_limit(body,url): continue
         try:
             chart(row,"move.png")

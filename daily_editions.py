@@ -138,5 +138,6 @@ def publish_edition(s,save,entry,now):
     from topics import tagged
     import re
     body=tagged(body)
+    if not body: return False
     record["tags"]=re.findall(r"#\w+",body)
     return submit(s,save,ident,body,assets,channel(s,save),record)
