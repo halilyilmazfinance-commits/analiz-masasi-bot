@@ -168,18 +168,19 @@ def card(q,events,now,index,note,picks,path):
     line(58,1722,"Yahoo Finance  •  Gecikmeli veriler  •  TSİ" if index else "Yahoo Finance  /  Gold API  /  Biquote    •    TSİ    •    Veriler gecikmeli olabilir",25,pale,"regular")
     im.save(path)
 
-def scheduled(s,save,now,budget):
+def scheduled(s,save,now,budget,ready_at=None):
     from engagement import room,today_questions
     from publisher import image_asset,channel,submit
     from macro_feed import holding
-    dt=clock(now)
+    publish_at=max(now,ready_at or now)
+    dt=clock(publish_at)
     minute=dt.hour*60+dt.minute
     index=750<=minute<840 or 960<=minute<1070
-    if not index and not 600<=minute<=645:return False
+    if not index and not 600<=minute<720:return False
     if index and dt.weekday()>=5:return False
     key=("x-bist-" if index else "x-am-")+str(dt.date())
-    if key in s.get("seen",{}) or holding(s,now) or room(s,now,budget)<=max(0,2-len(today_questions(s,now))):return False
-    if now-max(s.get("last_sent",0),s.get("last_submit",0))<900:return False
+    if key in s.get("seen",{}) or holding(s,now) or room(s,now,budget,morning=not index)<=max(0,2-len(today_questions(s,now))):return False
+    if publish_at-max(s.get("last_sent",0),s.get("last_submit",0))<900:return False
     check=s.setdefault("edition_checks",{})["bist" if index else "morning"]=dict(time=now,status="veri bekleniyor")
     events=[];picks=[]
     if index:
@@ -203,8 +204,12 @@ def scheduled(s,save,now,budget):
         try:events=agenda(get("https://biquote.io/api/calendar?countries=US,DE,EU,TR,GB"),now)
         except (requests.RequestException,ValueError,TypeError):pass
         q=collect(CORE,now) if dt.weekday()<5 else {}
-        if minute<605 and (not events or not all(k in q for k in list(CORE)[:4])):return False
-        if len(q)<3 and not events:return False
+        events=[e for e in events if e[0]>publish_at]
+        if len(q)<3 and not events and dt.weekday()<5:return False
+        if not q and not events:
+            btc=collect({"BTCUSD":"BTC-USD"},now)
+            if not btc:return False
+            q=btc
         title="Sabah Bülteni • "+dt.strftime("%H.%M TSİ")
         note=morning_note(q)
         body=title+"\n"+" | ".join(k+" "+num(r["v"],4 if k.endswith("TRY") else 2) for k,r in list(q.items())[:4])
@@ -213,12 +218,14 @@ def scheduled(s,save,now,budget):
             if len(n)<=43:body+="\n"+clock(t).strftime("%H.%M")+" "+r+" • "+n
         url="https://finance.yahoo.com/markets/" if q else "https://biquote.io/"
     check.update(prices=len(q),events=len(events),status="kart")
-    text=tagged(body,url=url)
+    text=tagged(body,url=url) or tagged(body.split("\n")[0]+"\n"+body.split("\n")[1],url=url)
     if not text:return False
     path="x-edition.png"
-    card(q,events,now,index,note,picks,path)
+    card(q,events,publish_at,index,note,picks,path)
     assets=image_asset(s,save,path,key,now)
     if not assets:return False
     record=dict(title=title,headline=title,url=url,time=now,source="Yahoo Finance" if index else "Piyasa bülteni",kind="özet",series=key,category="macro",cta="yok",products=[],image=True,tags=[],evidence=[url],interval=900)
+    from bulletin_clock import pause
+    pause(ready_at)
     check["status"]="Buffer"
     return submit(s,save,key,text+" "+url,assets,channel(s,save),record)

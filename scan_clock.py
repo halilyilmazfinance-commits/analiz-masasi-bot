@@ -15,7 +15,9 @@ if __name__ == '__main__':
     last = state.get('scan_clock', {}).get('started', 0)
     now = time.time()
     event = 'backup' if os.getenv('BACKUP_CLOCK') == 'true' else os.environ['GITHUB_EVENT_NAME']
+    from bulletin_clock import waiting,slot
     run = due(now, last, event)
+    if waiting(state,now) and (now-last>=150 or last<slot(now)[2]<=now):run=True
     print('Tarama gerekli' if run else 'Yakın zamanda tarandı, yedek deneme atlandı')
     if last and now-last > 1800:
         print(f'::warning::Son başarılı taramadan beri {int((now-last)/60)} dakika geçti')

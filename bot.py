@@ -211,6 +211,8 @@ def _main(s):
     if s.get("pending"):
         reconcile(s,save)
     from operations import update_calendar, alerts, daily_budget
+    from bulletin_clock import check
+    if s.get("sources") and check(s,save,time.time(),daily_budget(s,NOW),notify):return
     alerts(s,notify,save,NOW)
     for event in reversed(s["events"][-25:]):
         if event.get("delivery_check","").startswith("Uyuşmazlık") and not event.get("delivery_alert"):
@@ -230,13 +232,6 @@ def _main(s):
     budget=daily_budget(s,now)
     dt=datetime.fromtimestamp(now,ZoneInfo("Europe/Istanbul"))
     minute=dt.hour*60+dt.minute
-    if s.get("sources") and 1230<=minute<1260:
-        try:
-            from evening import run
-            if run(s,save,now,budget):return
-        except Exception as exc:
-            if s.get("pending"):raise
-            print("Akşam bülteni",type(exc).__name__)
     from event_desk import topic
     import desk
     s["recovery"]=desk.supervise(s,NOW,notify)
@@ -277,7 +272,7 @@ def _main(s):
                 return
     try:
         from x_brief import scheduled
-        if s.get('sources') and scheduled(s,save,time.time(),budget):return
+        if minute>=750 and s.get('sources') and scheduled(s,save,time.time(),budget):return
     except Exception as exc:
         if s.get("pending"):raise
         print("Bülten kontrolü",type(exc).__name__)
@@ -367,8 +362,8 @@ def news(s,items=None):
     today=sum(day(t)==day(NOW) for t in recent)
     last=max(s.get("last_sent",0),s.get("last_submit",0))
     from engagement import today_questions
-    from engagement import evening_slot
-    reserved=max(0,2-len(today_questions(s,NOW)))+evening_slot(s,NOW)
+    from engagement import edition_slots
+    reserved=max(0,2-len(today_questions(s,NOW)))+edition_slots(s,NOW)
     if today>=12-reserved or len(recent)>=360-reserved or NOW-last<900:
         finish("Günlük yayın kotası" if today>=12-reserved else "Aylık yayın kotası" if len(recent)>=360-reserved else "Asgari yayın aralığı")
         return
@@ -503,7 +498,7 @@ def news(s,items=None):
         if s.get("recovery") and s["events"] and s["events"][-1].get("kind") in ("soru","eğitim","özet","tepki") and not s.get("pending"):
             interval=900
         from strategy import reserve,urgent
-        protected=reserved if family or urgent(item) or x["stars"]==3 else reserve(s,NOW)+evening_slot(s,NOW)
+        protected=reserved if family or urgent(item) or x["stars"]==3 else reserve(s,NOW)+edition_slots(s,NOW)
         if len(recent)>=360-protected or today>=max(0,daily_budget(s,NOW)-protected):
             reject(item,label,"Günlük yayın bütçesi")
             continue

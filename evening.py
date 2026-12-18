@@ -21,7 +21,7 @@ def price(k,now):
             data=get(f"https://{host}.finance.yahoo.com/v8/finance/chart/{sym}?interval=5m&range=1d")
             m=data["chart"]["result"][0]["meta"]
             t,v,prev=m["regularMarketTime"],m["regularMarketPrice"],m["chartPreviousClose"]
-            age=10800 if k in ("BIST 100","DAX 40") else 2100
+            age=18000 if k in ("BIST 100","DAX 40") else 2100
             if m["symbol"]!=sym or not all(map(valid,(t,v,prev))) or not 0<=now-t<=age or clock(t).date()!=clock(now).date():continue
             move=(v/prev-1)*100
             if abs(move)>35:continue
@@ -129,28 +129,31 @@ def render(q,rows,now,path):
     line(60,bottom+75,"ABD seansı tamamlanmadan alınan değerler gün içidir. Vadeli emtia fiyatları USD cinsindendir.",24,pale,"regular")
     im.save(path)
 
-def run(s,save,now,budget):
+def run(s,save,now,budget,ready_at=None):
     from engagement import room,today_questions
     from publisher import submit,image_asset,channel
     from macro_feed import holding
-    dt=clock(now);minute=dt.hour*60+dt.minute
+    publish_at=max(now,ready_at or now)
+    dt=clock(publish_at);minute=dt.hour*60+dt.minute
     key="edition-"+str(dt.date())+"-aksam"
-    if not 1230<=minute<1260 or key in s.get("seen",{}):return False
+    if not 1230<=minute<1380 or key in s.get("seen",{}):return False
     if holding(s,now) or room(s,now,budget,evening=True)<=max(0,2-len(today_questions(s,now))):return False
-    if now-max(s.get("last_submit",0),s.get("last_sent",0))<900:return False
+    if publish_at-max(s.get("last_submit",0),s.get("last_sent",0))<900:return False
     q=collect(now);rows=stories(s,now)
     check=s.setdefault("edition_checks",{})["evening"]=dict(time=now,prices=list(q),stories=len(rows))
     main=[k for k in FOCUS if k in q]
-    if not main or (dt.weekday()<5 and len(main)<(5 if minute<1245 else 3)):return False
+    if not main or (dt.weekday()<5 and len(main)<(3)):return False
     title="Akşam Bülteni • "+dt.strftime("%H.%M TSİ")
     body=title+"\n"+" · ".join(k+" "+pct(q[k][2]) for k in main)
     text=tagged(body+"\n"+rows[0][2]) if rows else ""
     text=text or tagged(body)
     if not text or not clean(text):return False
     path="evening.png"
-    render(q,rows,now,path)
+    render(q,rows,publish_at,path)
     assets=image_asset(s,save,path,key,now)
     if not assets:return False
     record=dict(title=title,headline=title,url="",source="Analiz Masası",kind="özet",time=now,series="aksam",category="macro",cta="yok",products=[],image=True,tags=[],evidence=[r[4] for r in rows[:12]],interval=900)
+    from bulletin_clock import pause
+    pause(ready_at)
     check["status"]="hazır"
     return submit(s,save,key,text,assets,channel(s,save),record)

@@ -226,6 +226,13 @@ def reconcile(s,save):
     if p.get("post_id"):
         node=gql(s,save,"{post(input:{id:"+json.dumps(p["post_id"])+"}){"+fields+"}}")["post"]
         if node and node.get("status")=="failed":
+            from bulletin_clock import slot
+            active=slot(now)
+            if active and active[1]==p["event"]:
+                s["seen"].pop(p["event"],None)
+                s["pending"]=None
+                save(s)
+                return True
             s["seen"][p["event"]]=now
             s["pending"]=None
             save(s)
