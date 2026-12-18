@@ -180,6 +180,9 @@ def main():
         from desk import measure
         if s.get("price_scan")!=NOW:
             measure(s,time.time())
+        from growth import long_windows
+        from desk import candles
+        long_windows(s,time.time(),candles)
         previous = s.get('scan_clock', {}).get('started')
         s['scan_clock'] = dict(started=NOW, finished=time.time(),
                                gap_seconds=round(NOW-previous) if previous else None,
@@ -274,12 +277,12 @@ def _main(s):
                 return
     try:
         from x_brief import scheduled
-        if scheduled(s,save,time.time(),budget):return
+        if s.get('sources') and scheduled(s,save,time.time(),budget):return
     except Exception as exc:
         if s.get("pending"):raise
         print("Bülten kontrolü",type(exc).__name__)
-    if 1215<=minute<1230:return
-    if desk.local(now).hour==9 and desk.local(now).minute>=45:
+    if s.get("sources") and 1215<=minute<1230:return
+    if s.get("sources") and desk.local(now).hour==9 and desk.local(now).minute>=45:
         save(s)
         return
     import radar
@@ -309,7 +312,8 @@ def _main(s):
         if holding(s,now):
             save(s)
             return
-        if radar.publish(s,save,now,budget,scanned):
+        from growth import publish as follow
+        if follow(s,save,now,budget) or radar.publish(s,save,now,budget,scanned):
             collect_metrics(s,save,now)
             return
         if not healthy or strategy.defer_optional(s,now,budget): return

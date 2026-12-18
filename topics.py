@@ -3,6 +3,7 @@ from equities import NAMES,EVENTS
 from quality import x_weight
 
 SETS=[
+ (r"yatırımcı testi","FinansalOkuryazarlık YatırımcıTesti Yatırım Finans Ekonomi PiyasaAnalizi"),
  (r"akşam bülteni","AkşamBülteni Piyasalar Ekonomi Finans PiyasaAnalizi KüreselPiyasalar Yatırım GününÖzeti Borsa Piyasa"),
  (r"nasdaq 100","Nasdaq100 Nasdaq Teknoloji"),
  (r"dax 40","DAX40 Almanya Avrupa"),

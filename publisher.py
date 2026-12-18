@@ -146,8 +146,10 @@ def submit(s,save,event_id,text,assets,c,record,critical=False):
         rule=RULES.get(product.get("asset"))
         if rule: approved.update(rule[2].split())
     text=tagged(text,[t for t in hashtags(text) if t in approved])
+    from growth import trial
+    text,minimum=trial(s,record,text,now)
     final=hashtags(text)
-    if not 10<=len(final)<=15 or len(set(t.casefold() for t in final))!=len(final) or x_weight(text)>280 or not clean(text):
+    if not (len(final)==2 if minimum==2 else 10<=len(final)<=15) or len(set(t.casefold() for t in final))!=len(final) or x_weight(text)>280 or not clean(text):
         s["hashtag_blocks"]=s.get("hashtag_blocks",0)+1
         return False
     record["tags"]=["#"+tag for tag in final]

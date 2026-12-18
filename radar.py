@@ -26,6 +26,9 @@ def active(now):
         selected.extend((EQUITIES*2)[start:start+8])
     return selected
 
+class Tape(dict):
+    pass
+
 def fetch(name,now,backup=False):
     sym=SYMBOLS[name]
     if name=="Bitcoin" and not backup:
@@ -38,7 +41,10 @@ def fetch(name,now,backup=False):
     result=r.json()["chart"]["result"][0]
     if result["meta"]["symbol"]!=sym: raise ValueError("symbol")
     if name in EQUITIES and result["meta"].get("currency")!="TRY": raise ValueError("currency")
-    return dict(zip(result["timestamp"],result["indicators"]["quote"][0]["close"])),"Yahoo Finance"
+    bars=result["indicators"]["quote"][0]
+    tape=Tape(zip(result["timestamp"],bars["close"]))
+    tape.vol=dict(zip(result["timestamp"],bars.get("volume") or []))
+    return tape,"Yahoo Finance"
 
 def window(data,now,end=None):
     prices,source=data
@@ -80,8 +86,15 @@ def scan(s,now,reader=fetch):
     s["market_snapshot"]={}
     for name,series in sources.items():
         row=window(series,now)
+        vol=getattr(series[0],"vol",{})
+        last=row["end"]-60
+        amounts=[vol.get(last-60*j) for j in range(30)]
+        if all(type(v) in (int,float) and math.isfinite(v) and v>=0 for v in amounts) and sum(amounts[15:])>0:
+            row["volume_ratio"]=round(sum(amounts[:15])/sum(amounts[15:]),2)
         s["market_snapshot"][name]=row
-        if name not in LIMITS or abs(row["change"])<LIMITS[name]: continue
+        if name not in LIMITS:continue
+        threshold=LIMITS[name]*(.75 if row.get("volume_ratio",0)>=2 else 1)
+        if abs(row["change"])<threshold:continue
         if clock(row["start"]).date()!=clock(row["end"]).date(): continue
         # Reject single-bar spikes that have already reversed.
         if (row["values"][-2]/row["values"][0]-1)*100*(1 if row["change"]>0 else -1)<LIMITS[name]*.55: continue
@@ -157,6 +170,9 @@ def commentary(row):
     movement="artış" if up else "düşüş"
     diff=price(row,abs(vals[n]-vals[n-1]))
     highlight=f"En sert {movement} {start:%H:%M}–{end:%H:%M} arasında gerçekleşti. Fiyat bir dakikada {diff} dolar "+("arttı." if up else "düştü.")
+    if row.get("volume_ratio",0)>=2:
+        ratio=str(row["volume_ratio"]).replace(".",",")
+        highlight=f"Son 15 dakikanın hacmi önceki dilimin {ratio} katı. Dakikalık kapanış aralığı {price(row,min(vals))} – {price(row,max(vals))}. Hacim zayıflarsa hareketin gücü azalabilir."
     from public_copy import clean
     if row.get("driver") and row.get("related") and clean(row["related"]):
         highlight="İki kaynağın işaret ettiği olası etken • "+row["driver"]+". "+row["related"]
@@ -181,7 +197,7 @@ def chart(row,path):
     color="#66E2BE" if row["change"]>0 else "#FF8E83"
     def label(x,y,txt,size=26,c=white,anchor="lt"):
         d.text((x,y),txt,font=font(size,"bold"),fill=c,anchor=anchor)
-    label(64,54,"ANALİZ MASASI   /   15 DAKİKALIK HAREKET",28,gold)
+    label(64,54,"FIRSAT VE RİSK RADARI   /   15 DAKİKA",28,gold)
     label(1534,54,clock(row["end"]).strftime("%d.%m.%Y   •   %H:%M TSİ"),26,muted,"rt")
     label(60,134,row["asset"],70)
     label(1534,132,("%+.2f%%"%row["change"]).replace(".",","),76,color,"rt")

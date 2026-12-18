@@ -63,10 +63,12 @@ def candidate(state, now, daily_budget):
     local=datetime.fromtimestamp(now, ISTANBUL)
     used=state.get("seen",{})
     today=today_questions(state,now)
-    if len(today)>=2 or local.hour<(18 if today else 10) or not room(state,now,daily_budget):
+    from growth import question_hour,quiz
+    if len(today)>=2 or local.hour<question_hour(state,18 if today else 10) or not room(state,now,daily_budget):
         return
     if now-max(state.get("last_sent",0),state.get("last_submit",0))<900 or (today and now-max(today)<6*3600):
         return
+    if not today and quiz(now):return quiz(now)
     # The dated slot counts older discussion posts during migration, too.
     weekly=local.isocalendar()[:2]
     experiences=sum(k.startswith("discussion-exp-") and datetime.fromtimestamp(t,ISTANBUL).isocalendar()[:2]==weekly
@@ -102,7 +104,12 @@ def candidate(state, now, daily_budget):
     if recent and not today:
         e=recent[-1]
         ident="open-event-"+str(e.get("post_id"))
-        question=e.get("headline","")+"\n"+e["products"][0]["asset"]+" için bu gelişmenin etkisinin kalıcı olduğunu hangi veriyle teyit edersiniz? Neden?"
+        asset=e["products"][0]["asset"]
+        prompts=[f"{asset} ilk tepkisini geri verirse fikrinizi değiştirir misiniz? Neyi izlersiniz?",
+                 f"{asset} için bu haber fiyatlandı mı, etkisini henüz görmedik mi? Neden?",
+                 f"{asset} için sizce haber mi daha önemli, piyasanın verdiği tepki mi?",
+                 f"{asset} bugün ters yönde hareket etse ilk hangi veriye bakarsınız?"]
+        question=e.get("headline","")+"\n"+prompts[local.toordinal()%len(prompts)]
         if e.get("headline") and len(question)<=225 and "discussion-"+ident not in used:
             key,body=ident,question
     return "discussion-"+key,body,"yorum"
@@ -115,7 +122,13 @@ def publish_candidate(state, save, choice, now):
                   image=False, question=body, products=[], tags=[], evidence=[], interval=2700)
     from topics import tagged
     import re
+    original=body
     body=tagged(body)
     if not body: return False
     record["tags"]=re.findall(r"#\w+",body)
-    return submit(state,save,event,body,"",channel(state,save),record)
+    from growth import question_image
+    try:assets=question_image(state,save,event,original,now)
+    except Exception:assets=""
+    record["image"]=bool(assets)
+    if event.startswith("discussion-quiz-"):record["quiz_key"]=event
+    return submit(state,save,event,body,assets,channel(state,save),record)

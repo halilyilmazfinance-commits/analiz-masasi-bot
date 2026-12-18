@@ -28,12 +28,15 @@ def rank(state,items,now):
     from turkey_policy import important
     from editorial_assurance import comparison
     from strategy import urgent
+    from growth import buzz
+    hot,topics=buzz(items,now)
+    state["buzz"]=hot
     for i in items:
         breaking=bool(topic(i) or important(i) or urgent(i))
         from equities import identify
         bist=identify(i["title"]) or re.search(r"BIST 100|Borsa İstanbul",i["title"],re.I)
         i["priority"]=int(23*bool(bist)+50*breaking+20*bool(i.get("primary"))+15*bool(comparison(i))
-                          +max(0,15-max(0,now-i["stamp"])//300))
+                          +min(12,3*hot.get(topics.get(i.get("id")),0))+max(0,15-max(0,now-i["stamp"])//300))
     return sorted(items,key=lambda i:(i["priority"],i["stamp"]),reverse=True)
 
 def ordered(stream,items,state):
@@ -81,7 +84,7 @@ def choose(pool,state,now,default):
         return max(scores,default=0)
     return max([default]+pool,key=rating)
 
-FX={"EURTRY":"EURTRY=X","S&P 500":"^GSPC","Dow Jones":"^DJI","BIST 100":"XU100.IS","EURUSD":"EURUSD=X","GBPUSD":"GBPUSD=X","USDTRY":"TRY=X","USDJPY":"JPY=X","DXY":"DX-Y.NYB"}
+FX={"Nasdaq 100":"^NDX","DAX 40":"^GDAXI","WTI vadeli":"CL=F","Brent vadeli":"BZ=F","Altın vadeli":"GC=F","Gümüş vadeli":"SI=F","EURTRY":"EURTRY=X","S&P 500":"^GSPC","Dow Jones":"^DJI","BIST 100":"XU100.IS","EURUSD":"EURUSD=X","GBPUSD":"GBPUSD=X","USDTRY":"TRY=X","USDJPY":"JPY=X","DXY":"DX-Y.NYB"}
 CRYPTO={"BTCUSD":"BTC-USD","ETHUSD":"ETH-USD","Bitcoin":"BTC-USD","Ethereum":"ETH-USD"}
 def candles(asset,start):
     if asset in CRYPTO:

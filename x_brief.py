@@ -187,11 +187,17 @@ def scheduled(s,save,now,budget):
         result=analyse(q)
         if not result:return False
         note,picks,lo,hi=result
+        from growth import peers
+        pair=peers(q)
+        if pair:
+            gap,sector,a,b=pair
+            picks=[a,b]
+            note=sector+" • "+a["name"]+", "+b["name"]+" hissesinden "+num(gap)+" yüzde puan daha iyi performans gösterdi. "+note
         row=q[INDEX]
         title="BIST 100 • "+clock(row["t"]).strftime("%H.%M TSİ")
         body=title+"\n"+num(row["v"])+" puan "+pct(row["day"])+"\n"
         if picks:body+=" | ".join(p["name"]+" "+pct(p["day"]) for p in picks)+"\n"
-        body+=note.split(". ")[0].rstrip(".")+"."
+        body+=(sector+" • Getiri farkı "+num(gap)+" yüzde puan." if pair else note.split(". ")[0].rstrip(".")+".")
         url="https://finance.yahoo.com/quote/XU100.IS/"
     else:
         try:events=agenda(get("https://biquote.io/api/calendar?countries=US,DE,EU,TR,GB"),now)

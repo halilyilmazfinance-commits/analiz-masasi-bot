@@ -28,6 +28,8 @@ def collect_metrics(s,save,now):
                 continue
             values={m["type"].lower():m["value"] for m in node.get("metrics") or [] if type(m.get("value")) in (float,int) and m["value"]>=0}
             if values:
+                if event.get("tag_arm") and DAY<=now-event["time"]<3*DAY and values.get("impressions"):
+                    event.setdefault("trial_metrics",values)
                 event.update(metrics=values,metrics_at=node["metricsUpdatedAt"])
         s["metric_status"]="ok"
     except Exception:
@@ -73,6 +75,8 @@ def report(s,save,notify,now):
            f"Gemini: {sum(now-t<DAY for t in s.get('gemini',[]))} istek denemesi (son 24 saat) • Sağlayıcı kalan kotası bilinmiyor • Son durum: {s.get('editor_status','kayıt yok')}",
            f"Kaynak hataları: {', '.join(k for k,v in s.get('sources',{}).items() if v['status']!='ok') or 'kayıt yok'}",
            f"Gerçek metrikli yayın: {sum(bool(e.get('metrics')) for e in daily)}/{len(daily)}"]
+    from growth import report as audience_report
+    lines.extend(audience_report(s,now))
     news=[e for e in daily if e.get("kind") in ("haber","analiz","update")]
     delays=[max(0,e["time"]-e["confirmed_at"])/60 for e in news if e.get("confirmed_at")]
     lines.append(f"Haber / diğer yayınlar: {len(news)} / {len(daily)-len(news)}")
