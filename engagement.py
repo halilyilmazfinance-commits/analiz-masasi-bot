@@ -133,6 +133,7 @@ def publish_candidate(state, save, choice, now):
     from growth import question_image
     try:assets=question_image(state,save,event,original,now)
     except Exception:assets=""
-    record["image"]=bool(assets)
+    if not assets:return False
+    record["image"]=True
     if event.startswith("discussion-quiz-"):record["quiz_key"]=event
     return submit(state,save,event,body,assets,channel(state,save),record)

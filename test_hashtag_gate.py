@@ -22,7 +22,7 @@ class HashtagGate(unittest.TestCase):
 
     def test_all_paths(self):
         for kind in ["soru","özet","haber","tepki","eğitim","hareket","veri analizi"]:
-            s={}
+            s={"events":[]}
             record=dict(kind=kind,image=True,series="ornek-1")
             with patch("publisher.gql",side_effect=RuntimeError("offline")) as gql:
                 with self.assertRaisesRegex(RuntimeError,"offline"):
@@ -40,3 +40,22 @@ class HashtagGate(unittest.TestCase):
             self.assertFalse(submit(s,None,"test","Altın "*48,"",{},dict(kind="haber")))
             self.assertNotIn("pending",s)
             gql.assert_not_called()
+
+    def test_images_required(self):
+        for kind in ["soru","özet","haber","tepki","eğitim","hareket","veri analizi"]:
+            with patch("publisher.gql") as gql:
+                for asset,flag in [("",True),("image",False)]:
+                    self.assertFalse(submit({},None,"test","TCMB faiz kararı",asset,{},dict(kind=kind,image=flag)))
+                gql.assert_not_called()
+
+    def test_comparison_card(self):
+        from daily_editions import publish_edition
+        entry=("edition-1","Veri karşılaştırması\nTCMB faiz kararını açıkladı\nKarar %36 · Önceki %36 https://example.com","analiz-1",[])
+        with patch("publisher.image_asset",return_value="image") as upload,patch("publisher.channel") as channel,patch("publisher.submit",return_value=True) as send:
+            self.assertTrue(publish_edition({},None,entry,1797577200))
+            self.assertTrue(send.call_args.args[6]["image"])
+            self.assertTrue(10<=len(hashtags(send.call_args.args[3]))<=15)
+            upload.return_value=""
+            self.assertFalse(publish_edition({},None,entry,1797577200))
+            channel.assert_called_once()
+            send.assert_called_once()

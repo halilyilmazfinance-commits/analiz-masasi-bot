@@ -100,7 +100,7 @@ def publish(s,save,item,x):
             raise ValueError("Text edition")
         path=render_card(item,x)
         assets=image_asset(s,save,path,item["id"],now)
-    except Exception: print("Media unavailable; text fallback")
+    except Exception: print("Görsel yüklenemedi, yayın durduruldu")
     available=[v for v in (full,compact) if v] if assets else []
     if not available:
         print("Ürün gerekçesi için görsel gerekli; yükleme doğrulanmadı.")
@@ -131,6 +131,9 @@ def submit(s,save,event_id,text,assets,c,record,critical=False):
     from public_copy import clean
     from finance_review import blocked
     from macro_feed import holding
+    if not assets or not assets.strip() or not record.get("image"):
+        s["image_blocks"]=s.get("image_blocks",0)+1
+        return False
     if record.get("kind")=="eğitim" and (not assets or not record.get("image") or not record.get("series","").startswith("ornek-")):
         return False
     if record.get("kind") not in ("haber","soru") and holding(s,now):
@@ -146,10 +149,8 @@ def submit(s,save,event_id,text,assets,c,record,critical=False):
         rule=RULES.get(product.get("asset"))
         if rule: approved.update(rule[2].split())
     text=tagged(text,[t for t in hashtags(text) if t in approved])
-    from growth import trial
-    text,minimum=trial(s,record,text,now)
     final=hashtags(text)
-    if not (len(final)==2 if minimum==2 else 10<=len(final)<=15) or len(set(t.casefold() for t in final))!=len(final) or x_weight(text)>280 or not clean(text):
+    if not 10<=len(final)<=15 or len(set(t.casefold() for t in final))!=len(final) or x_weight(text)>280 or not clean(text):
         s["hashtag_blocks"]=s.get("hashtag_blocks",0)+1
         return False
     record["tags"]=["#"+tag for tag in final]

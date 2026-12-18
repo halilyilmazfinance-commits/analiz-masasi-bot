@@ -8,19 +8,15 @@ from engagement import candidate
 T=datetime(2026,12,19,11,tzinfo=TR).timestamp()
 
 class GrowthTests(unittest.TestCase):
-    def test_trial(self):
-        text=tagged("Fed faiz kararı https://example.com/x")
-        s={"events":[]}
-        counts=[]
-        for n in range(2):
-            r=dict(kind="haber",time=T)
-            tx,arm=g.trial(s,r,text,T)
-            counts.append(arm)
-            self.assertIn("https://example.com/x",tx)
-            self.assertGreaterEqual(len(hashtags(tx)),arm)
-            s["events"].append(r)
-        self.assertEqual(set(counts),{2,10})
-        self.assertEqual(g.trial(s,{},text,T+14*DAY),(text,10))
+    def test_mandatory_tags(self):
+        from publisher import submit
+        s={"events":[],"tag_trial_start":T}
+        with patch("publisher.gql",side_effect=RuntimeError("offline")),patch("publisher.time.time",return_value=T):
+            with self.assertRaisesRegex(RuntimeError,"offline"):
+                submit(s,lambda _:None,"sample","Fed faiz kararı https://example.com/x","image",{"id":"x"},dict(kind="özet",image=True))
+        tx=s["pending"]["text"]
+        self.assertIn("https://example.com/x",tx)
+        self.assertTrue(10<=len(hashtags(tx))<=15)
     def test_quiz(self):
         s={"events":[],"seen":{}}
         key,body,_=candidate(s,T,12)

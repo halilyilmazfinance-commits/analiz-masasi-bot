@@ -128,7 +128,31 @@ def publish_edition(s,save,entry,now):
             record["image"]=bool(assets)
     from topics import tagged
     import re
+    original=body
     body=tagged(body)
     if not body: return False
+    if not assets:
+        from growth import picture
+        from publisher import image_asset
+        lines=[v.strip() for v in re.sub(r"https?://\S+","",original).splitlines() if v.strip()]
+        if len(lines)<2:return False
+        title=lines[0]
+        detail="  •  ".join(lines[1:])
+        if title=="Veri karşılaştırması" and len(lines)>=3:
+            title=lines[1]
+            detail="  •  ".join(lines[2:])
+            event=next((e for e in s.get("events",[]) if e.get("link") in refs and e.get("headline")==title),None)
+            if event and event.get("products"):
+                p=event["products"][0]
+                if p.get("reason") and p.get("asset"):
+                    detail+="   /   "+p["asset"]+" • "+p["reason"]
+        try:
+            picture("VERİ ANALİZİ" if kind.startswith("analiz-") else "PİYASA NOTU",title,detail,now,"edition.png")
+            assets=image_asset(s,save,"edition.png",ident,now)
+        except Exception as exc:
+            print("Yayın kartı",type(exc).__name__)
+            return False
+    if not assets:return False
+    record["image"]=True
     record["tags"]=re.findall(r"#\w+",body)
     return submit(s,save,ident,body,assets,channel(s,save),record)

@@ -3,36 +3,15 @@ import re,math
 from collections import defaultdict
 from desk import DAY,local
 
-def trial(s,record,text,now):
-    from topics import hashtags,TAG
-    tags=hashtags(text)
-    if not 10<=len(tags)<=15 or "events" not in s:return text,10
-    start=s.setdefault("tag_trial_start",now)
-    if not 0<=now-start<14*DAY:return text,10
-    category=record.get("kind","")
-    count=sum(e.get("kind")==category and e.get("tag_arm") in (2,10) and start<=e["time"] for e in s["events"])
-    arm=2 if (count+sum(map(ord,category)))%2 else 10
-    record["tag_arm"]=arm
-    if arm==2:
-        # tagged always appends a final tag line. Preserve URLs and body verbatim.
-        head,sep,last=text.rpartition("\n")
-        if not sep or len(hashtags(last))!=len(tags) or TAG.sub("",last).strip():
-            record["tag_arm"]=10
-            return text,10
-        return head+"\n#"+" #".join(tags[:2]),2
-    return text,10
-
 def report(s,now):
     groups=defaultdict(list)
     for e in s.get("events",[]):
         if not DAY<=now-e["time"]<30*DAY:continue
-        m=e.get("trial_metrics") or e.get("metrics") or {}
+        m=e.get("metrics") or {}
         if not m.get("impressions"):continue
         key=e.get("market") or next((p["asset"] for p in e.get("products",[]) if p.get("asset")),None) or e.get("kind")
         groups["konu "+str(key)].append(m)
         if e.get("kind")=="soru":groups["saat "+str(local(e["time"]).hour)].append(m)
-        if e.get("tag_arm") and e["time"]>=s.get("tag_trial_start",0) and e.get("trial_metrics"):
-            groups["etiket "+str(e["tag_arm"])].append(m)
     stats={}
     for k,rows in groups.items():
         views=sum(m["impressions"] for m in rows)
@@ -41,10 +20,6 @@ def report(s,now):
         stats[k]=dict(n=len(rows),views=views,rate=round(1000*responses/views,2),follows=sum(follows) if all(v is not None for v in follows) else None)
     s["audience"]=stats
     out=["1.000 gösterim başına yorum ve yeniden paylaşım"]
-    if s.get("tag_trial_start") and now-s["tag_trial_start"]>=14*DAY:out.append("Etiket deneyi bitti • Standart yayın düzeni etkin.")
-    for arm in ("2","10"):
-        r=stats.get("etiket "+arm)
-        if r:out.append(("2" if arm=="2" else "10–15")+f" etiket • {r['n']} yayın • {r['views']} gösterim • {r['rate']}")
     for k in sorted((k for k in stats if k.startswith("konu ") and stats[k]["n"]>=3),key=lambda k:-stats[k]["rate"])[:4]:
         r=stats[k]
         out.append(k[5:]+f" • {r['n']} yayın • {r['rate']}"+(f" • {r['follows']} takip" if r["follows"] is not None else ""))
@@ -100,9 +75,8 @@ def picture(label,title,detail,now,path):
 
 def question_image(s,save,key,body,now):
     from publisher import image_asset
-    if not key.startswith(("discussion-quiz-","discussion-poll-")):return ""
     parts=body.split("\n")
-    if len(parts)<2:return ""
+    if len(parts)<2:parts.append("Kararınızı en çok etkileyen nedeni paylaşın.")
     title=parts[1] if key.startswith("discussion-quiz-") else parts[0]
     detail="  ".join(parts[2:] if key.startswith("discussion-quiz-") else parts[1:])
     picture("HAFTANIN TESTİ" if key.startswith("discussion-quiz-") else "SÖZ SİZDE",title,detail,now,"discussion.png")
