@@ -8694,11 +8694,11 @@
       "taranan": 12087,
       "eski": 10163,
       "kuyruktan_çıkan": 0,
-      "editoryal_ret": 16,
+      "editoryal_ret": 17,
       "Model hatası": 1,
       "Editör uygun taslak üretmedi": 10,
       "Metin doğrulama veya önem puanı": 5,
-      "Bağımsız teyit eksik": 1
+      "Bağımsız teyit eksik": 2
     }
   },
   "private_delivery_after": 1797621423.9546149,
@@ -8712,9 +8712,9 @@
   },
   "editor_status": "gemini-3.5-flash-lite yanıt verdi",
   "last_news_scan": {
-    "time": 1797636092.0281386,
+    "time": 1797637468.311415,
     "reasons": [
-      "Editör uygun taslak üretmedi"
+      "Bağımsız teyit eksik"
     ]
   },
   "release_monitor": {
@@ -8771,7 +8771,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797637497.1071086,
+      "checked_at": 1797637501.6792397,
       "alert_attempt": 1797622697.2674448,
       "alert_sent": 1797622697.2674448
     },
@@ -8784,7 +8784,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133625111315943832",
       "delay": 17542,
       "reason": "",
-      "checked_at": 1797637497.1071086,
+      "checked_at": 1797637501.6792397,
       "alert_attempt": 1797515404.0403326,
       "alert_sent": 1797515404.0403326
     },
@@ -8797,7 +8797,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2132866201940271134",
       "delay": 8504,
       "reason": "",
-      "checked_at": 1797637497.1071086,
+      "checked_at": 1797637501.6792397,
       "alert_attempt": 1797343997.1259277,
       "alert_sent": 1797343997.1259277
     },
@@ -8810,7 +8810,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133538353442087310",
       "delay": 4958,
       "reason": "",
-      "checked_at": 1797637497.1071086
+      "checked_at": 1797637501.6792397
     }
   },
   "last_editor_model": "gemini-3.5-flash-lite",
@@ -13907,26 +13907,17 @@
           "reason": "Editör uygun taslak üretmedi",
           "retry_at": 1797629611.3194437,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Gemini düzeltme": {
+          "time": 1797637468.311415,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797638368.311415,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         }
       },
       "history": [
         {
-          "time": 1797628028.0451784,
-          "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi; Model hatası",
-          "retry_at": 1797628928.0451784,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Yayın planı"
-        },
-        {
-          "time": 1797628711.3194437,
-          "status": "bekliyor",
-          "reason": "Editör uygun taslak üretmedi",
-          "retry_at": 1797629611.3194437,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Yayın planı"
-        },
-        {
           "time": 1797630594.610896,
           "status": "değerlendirildi",
           "reason": "Kaynak ve içerik denetimi",
@@ -14037,6 +14028,22 @@
           "retry_at": 1797638368.311415,
           "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
           "editor": "Gemini"
+        },
+        {
+          "time": 1797637468.311415,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797638368.311415,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini düzeltme"
+        },
+        {
+          "time": 1797637468.311415,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797638368.311415,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Gemini düzeltme"
         }
       ],
       "time": 1797637468.311415,
