@@ -5978,7 +5978,8 @@
     1797562702.1913671,
     1797563837.6296542,
     1797563846.350133,
-    1797565072.7613263
+    1797565072.7613263,
+    1797565087.4571958
   ],
   "gemini_after": 1796752376.5823908,
   "alert_levels": {
@@ -6255,7 +6256,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797565082.3265002,
+      "checked_at": 1797565087.4573364,
       "alert_attempt": 1797556632.6295235,
       "alert_sent": 1797556632.6295235
     },
@@ -6268,7 +6269,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133625111315943832",
       "delay": 17542,
       "reason": "",
-      "checked_at": 1797565082.3265002,
+      "checked_at": 1797565087.4573364,
       "alert_attempt": 1797515404.0403326,
       "alert_sent": 1797515404.0403326
     },
@@ -6281,7 +6282,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2132866201940271134",
       "delay": 8504,
       "reason": "",
-      "checked_at": 1797565082.3265002,
+      "checked_at": 1797565087.4573364,
       "alert_attempt": 1797343997.1259277,
       "alert_sent": 1797343997.1259277
     },
@@ -6294,7 +6295,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133538353442087310",
       "delay": 4958,
       "reason": "",
-      "checked_at": 1797565082.3265002
+      "checked_at": 1797565087.4573364
     }
   },
   "last_editor_model": "gemini-3.1-flash-lite",
@@ -12821,25 +12822,16 @@
           "reason": "Editör uygun taslak üretmedi",
           "retry_at": 1797564715.5152144,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Gemini": {
+          "time": 1797565057.3974469,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797565957.3974469,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         }
       },
       "history": [
-        {
-          "time": 1797552979.6055355,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797553879.6055355,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Veri teyidi"
-        },
-        {
-          "time": 1797552979.6055355,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797553879.6055355,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Büyüme verisi"
-        },
         {
           "time": 1797552979.6055355,
           "status": "taslak yok",
@@ -12951,13 +12943,29 @@
           "retry_at": 1797564715.5152144,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Yayın planı"
+        },
+        {
+          "time": 1797565057.3974469,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797565957.3974469,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
+        },
+        {
+          "time": 1797565057.3974469,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797565957.3974469,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Gemini"
         }
       ],
       "time": 1797565057.3974469,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "reddedildi",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797565957.3974469,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "bcaa08264555551cda572e4f27c4c67c24efe2f721c3f707d67083f8a7314767": {
       "id": "bcaa08264555551cda572e4f27c4c67c24efe2f721c3f707d67083f8a7314767",
