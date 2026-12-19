@@ -7490,11 +7490,11 @@
       "taranan": 18817,
       "eski": 16201,
       "kuyruktan_çıkan": 0,
-      "editoryal_ret": 26,
+      "editoryal_ret": 27,
       "Model hatası": 1,
       "Editör uygun taslak üretmedi": 15,
       "Metin doğrulama veya önem puanı": 8,
-      "Bağımsız teyit eksik": 3
+      "Bağımsız teyit eksik": 4
     }
   },
   "private_delivery_after": 1797621423.9546149,
@@ -7508,9 +7508,9 @@
   },
   "editor_status": "gemini-3.5-flash-lite yanıt verdi",
   "last_news_scan": {
-    "time": 1797642964.2679915,
+    "time": 1797643966.8829002,
     "reasons": [
-      "Editör uygun taslak üretmedi"
+      "Bağımsız teyit eksik"
     ]
   },
   "release_monitor": {
@@ -7567,7 +7567,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797644006.462274,
+      "checked_at": 1797644010.9939895,
       "alert_attempt": 1797622697.2674448,
       "alert_sent": 1797622697.2674448
     },
@@ -7580,7 +7580,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133625111315943832",
       "delay": 17542,
       "reason": "",
-      "checked_at": 1797644006.462274,
+      "checked_at": 1797644010.9939895,
       "alert_attempt": 1797515404.0403326,
       "alert_sent": 1797515404.0403326
     },
@@ -7593,7 +7593,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2132866201940271134",
       "delay": 8504,
       "reason": "",
-      "checked_at": 1797644006.462274,
+      "checked_at": 1797644010.9939895,
       "alert_attempt": 1797343997.1259277,
       "alert_sent": 1797343997.1259277
     },
@@ -7606,7 +7606,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133538353442087310",
       "delay": 4958,
       "reason": "",
-      "checked_at": 1797644006.462274
+      "checked_at": 1797644010.9939895
     }
   },
   "last_editor_model": "gemini-3.5-flash-lite",
@@ -11286,31 +11286,15 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Gemini düzeltme": {
-          "time": 1797637468.311415,
+          "time": 1797643966.8829002,
           "status": "reddedildi",
           "reason": "Bağımsız teyit eksik",
-          "retry_at": 1797638368.311415,
+          "retry_at": 1797644866.8829002,
           "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         }
       },
       "history": [
         {
-          "time": 1797636092.0281386,
-          "status": "değerlendirildi",
-          "reason": "Kaynak ve içerik denetimi",
-          "retry_at": 1797636992.0281386,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Gemini"
-        },
-        {
-          "time": 1797636092.0281386,
-          "status": "reddedildi",
-          "reason": "Bağımsız teyit eksik",
-          "retry_at": 1797636992.0281386,
-          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
-          "editor": "Gemini"
-        },
-        {
           "time": 1797637468.311415,
           "status": "değerlendirildi",
           "reason": "Kaynak ve içerik denetimi",
@@ -11421,6 +11405,22 @@
           "retry_at": 1797644866.8829002,
           "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
           "editor": "Gemini"
+        },
+        {
+          "time": 1797643966.8829002,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797644866.8829002,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini düzeltme"
+        },
+        {
+          "time": 1797643966.8829002,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797644866.8829002,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Gemini düzeltme"
         }
       ],
       "time": 1797643966.8829002,
