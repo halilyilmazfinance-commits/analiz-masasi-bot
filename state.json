@@ -9209,7 +9209,8 @@
     1797760193.5045218,
     1797775407.6916342,
     1797779665.1568766,
-    1797787674.515638
+    1797787674.515638,
+    1797791460.7210808
   ],
   "pending": null,
   "last_submit": 1797787800.0001383,
@@ -9411,7 +9412,7 @@
       "Haber tazelik sınırını aştı": 1,
       "Asgari yayın aralığı": 6,
       "İkinci bağımsız kaynak bekleniyor": 4,
-      "teyitli": 2,
+      "teyitli": 3,
       "Ürün ile haber arasında kaynak kanıtı yok": 2,
       "Yayın servisi veya medya bütçesi": 1
     }
@@ -9504,7 +9505,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797791456.2575805,
+      "checked_at": 1797791460.7211363,
       "alert_attempt": 1797776749.3782742,
       "alert_sent": 1797776749.3782742
     },
@@ -9517,7 +9518,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133625111315943832",
       "delay": 17542,
       "reason": "",
-      "checked_at": 1797791456.2575805,
+      "checked_at": 1797791460.7211363,
       "alert_attempt": 1797515404.0403326,
       "alert_sent": 1797515404.0403326
     },
@@ -9530,7 +9531,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2132866201940271134",
       "delay": 8504,
       "reason": "",
-      "checked_at": 1797791456.2575805,
+      "checked_at": 1797791460.7211363,
       "alert_attempt": 1797343997.1259277,
       "alert_sent": 1797343997.1259277
     },
@@ -9543,7 +9544,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133538353442087310",
       "delay": 4958,
       "reason": "",
-      "checked_at": 1797791456.2575805
+      "checked_at": 1797791460.7211363
     },
     "pce:2026-12-23": {
       "name": "Personal Consumption Expenditures",
@@ -9554,7 +9555,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797791456.2575805
+      "checked_at": 1797791460.7211363
     },
     "gdp:2026-12-23": {
       "name": "Gross Domestic Product",
@@ -9565,7 +9566,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797791456.2575805
+      "checked_at": 1797791460.7211363
     }
   },
   "last_editor_model": "gemini-3.5-flash-lite",
@@ -25905,37 +25906,21 @@
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Gemini": {
-          "time": 1797789885.3762887,
-          "status": "reddedildi",
-          "reason": "Yayın servisi veya medya bütçesi",
-          "retry_at": 1797790785.3762887,
+          "time": 1797791419.7577128,
+          "status": "seçildi",
+          "reason": "Yayın öncesi medya ve kota kontrolü",
+          "retry_at": 1797792319.7577128,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         },
         "Doğrulama": {
-          "time": 1797789885.3762887,
+          "time": 1797791419.7577128,
           "status": "teyitli",
           "reason": "Kaynak, rakam, ürün ve biçim denetimleri geçti",
-          "retry_at": 1797790785.3762887,
+          "retry_at": 1797792319.7577128,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         }
       },
       "history": [
-        {
-          "time": 1797789513.3151536,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797790413.3151536,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Büyüme verisi"
-        },
-        {
-          "time": 1797789513.3151536,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797790413.3151536,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Piyasa tepkisi"
-        },
         {
           "time": 1797789513.3151536,
           "status": "taslak yok",
@@ -26047,11 +26032,27 @@
           "retry_at": 1797790785.3762887,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Gemini"
+        },
+        {
+          "time": 1797791419.7577128,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797792319.7577128,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
+        },
+        {
+          "time": 1797791419.7577128,
+          "status": "seçildi",
+          "reason": "Yayın öncesi medya ve kota kontrolü",
+          "retry_at": 1797792319.7577128,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
         }
       ],
       "time": 1797791419.7577128,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "seçildi",
+      "reason": "Yayın öncesi medya ve kota kontrolü",
       "retry_at": 1797792319.7577128,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
@@ -416319,7 +416320,7 @@
   "selected_editor": "Gemini",
   "media_meter": {
     "limit": 360,
-    "after": 1797791273.862249
+    "after": 1797795060.135015
   },
   "scan_clock": {
     "started": 1797789885.3762887,
