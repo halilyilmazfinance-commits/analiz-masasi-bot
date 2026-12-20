@@ -9375,9 +9375,9 @@
       "eski": 89205,
       "tekrar": 61,
       "kuyruktan_çıkan": 4,
-      "editoryal_ret": 84,
-      "Bağımsız teyit eksik": 21,
-      "Metin doğrulama veya önem puanı": 5,
+      "editoryal_ret": 85,
+      "Bağımsız teyit eksik": 22,
+      "Metin doğrulama veya önem puanı": 6,
       "Editör uygun taslak üretmedi": 51,
       "Haber tazelik sınırını aştı": 1,
       "Asgari yayın aralığı": 6,
@@ -9399,9 +9399,10 @@
   },
   "editor_status": "gemini-3.5-flash-lite yanıt verdi",
   "last_news_scan": {
-    "time": 1797794237.3402908,
+    "time": 1797795199.3398783,
     "reasons": [
-      "Editör uygun taslak üretmedi"
+      "Bağımsız teyit eksik",
+      "Metin doğrulama veya önem puanı"
     ]
   },
   "release_monitor": {
@@ -9476,7 +9477,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797795230.8402824,
+      "checked_at": 1797795235.5623705,
       "alert_attempt": 1797776749.3782742,
       "alert_sent": 1797776749.3782742
     },
@@ -9489,7 +9490,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133625111315943832",
       "delay": 17542,
       "reason": "",
-      "checked_at": 1797795230.8402824,
+      "checked_at": 1797795235.5623705,
       "alert_attempt": 1797515404.0403326,
       "alert_sent": 1797515404.0403326
     },
@@ -9502,7 +9503,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2132866201940271134",
       "delay": 8504,
       "reason": "",
-      "checked_at": 1797795230.8402824,
+      "checked_at": 1797795235.5623705,
       "alert_attempt": 1797343997.1259277,
       "alert_sent": 1797343997.1259277
     },
@@ -9515,7 +9516,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133538353442087310",
       "delay": 4958,
       "reason": "",
-      "checked_at": 1797795230.8402824
+      "checked_at": 1797795235.5623705
     },
     "pce:2026-12-23": {
       "name": "Personal Consumption Expenditures",
@@ -9526,7 +9527,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797795230.8402824
+      "checked_at": 1797795235.5623705
     },
     "gdp:2026-12-23": {
       "name": "Gross Domestic Product",
@@ -9537,7 +9538,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1797795230.8402824
+      "checked_at": 1797795235.5623705
     }
   },
   "last_editor_model": "gemini-3.5-flash-lite",
@@ -12277,25 +12278,16 @@
           "reason": "Metin doğrulama veya önem puanı",
           "retry_at": 1797796099.3398783,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Gemini düzeltme": {
+          "time": 1797795199.3398783,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797796099.3398783,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
         }
       },
       "history": [
-        {
-          "time": 1797795199.3398783,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797796099.3398783,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Dış denge editörü"
-        },
-        {
-          "time": 1797795199.3398783,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1797796099.3398783,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Türkiye politika masası"
-        },
         {
           "time": 1797795199.3398783,
           "status": "taslak yok",
@@ -12407,13 +12399,29 @@
           "retry_at": 1797796099.3398783,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Gemini"
+        },
+        {
+          "time": 1797795199.3398783,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1797796099.3398783,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini düzeltme"
+        },
+        {
+          "time": 1797795199.3398783,
+          "status": "reddedildi",
+          "reason": "Bağımsız teyit eksik",
+          "retry_at": 1797796099.3398783,
+          "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
+          "editor": "Gemini düzeltme"
         }
       ],
       "time": 1797795199.3398783,
       "status": "reddedildi",
-      "reason": "Metin doğrulama veya önem puanı",
+      "reason": "Bağımsız teyit eksik",
       "retry_at": 1797796099.3398783,
-      "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+      "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
     },
     "9cf209defc6507d57d378cf7d635a74543f4ad5bc01a6952e868d5b2f35cd497": {
       "id": "9cf209defc6507d57d378cf7d635a74543f4ad5bc01a6952e868d5b2f35cd497",
