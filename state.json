@@ -12889,7 +12889,8 @@
     1798183547.84531,
     1798184625.6599603,
     1798191417.5167599,
-    1798211707.313691
+    1798211707.313691,
+    1798231972.7165709
   ],
   "pending": null,
   "last_submit": 1798211713.0364795,
@@ -13174,7 +13175,8 @@
       "Model hatası": 7,
       "Asgari yayın aralığı": 4,
       "Alan eksik, uzun veya dış bağlantı içeriyor": 2,
-      "Ürün ile haber arasında kaynak kanıtı yok": 2
+      "Ürün ile haber arasında kaynak kanıtı yok": 2,
+      "teyitli": 1
     }
   },
   "private_delivery_after": 1798213364.3875875,
@@ -13247,7 +13249,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1798231967.7928464,
+      "checked_at": 1798231972.7166216,
       "alert_attempt": 1798112354.1223283,
       "alert_sent": 1798112354.1223283
     },
@@ -13260,7 +13262,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133625111315943832",
       "delay": 17542,
       "reason": "",
-      "checked_at": 1798231967.7928464,
+      "checked_at": 1798231972.7166216,
       "alert_attempt": 1797515404.0403326,
       "alert_sent": 1797515404.0403326
     },
@@ -13273,7 +13275,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2132866201940271134",
       "delay": 8504,
       "reason": "",
-      "checked_at": 1798231967.7928464,
+      "checked_at": 1798231972.7166216,
       "alert_attempt": 1797343997.1259277,
       "alert_sent": 1797343997.1259277
     },
@@ -13286,7 +13288,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133538353442087310",
       "delay": 4958,
       "reason": "",
-      "checked_at": 1798231967.7928464
+      "checked_at": 1798231972.7166216
     },
     "pce:2026-12-23": {
       "name": "Personal Consumption Expenditures",
@@ -13297,7 +13299,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1798231967.7928464,
+      "checked_at": 1798231972.7166216,
       "alert_attempt": 1798214186.6987312,
       "alert_sent": 1798214186.6987312
     },
@@ -13310,7 +13312,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2135747102781100046",
       "delay": 4165,
       "reason": "",
-      "checked_at": 1798231967.7928464,
+      "checked_at": 1798231972.7166216,
       "alert_attempt": 1798035619.9945266
     }
   },
@@ -30962,33 +30964,23 @@
           "reason": "Bağımsız teyit eksik",
           "retry_at": 1798230962.9334333,
           "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında"
+        },
+        "Gemini": {
+          "time": 1798231921.1041958,
+          "status": "seçildi",
+          "reason": "Yayın öncesi medya ve kota kontrolü",
+          "retry_at": 1798232821.1041958,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Doğrulama": {
+          "time": 1798231921.1041958,
+          "status": "teyitli",
+          "reason": "Kaynak, rakam, ürün ve biçim denetimleri geçti",
+          "retry_at": 1798232821.1041958,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         }
       },
       "history": [
-        {
-          "time": 1798230062.9334333,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1798230962.9334333,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Seans ve veri karşılaştırması"
-        },
-        {
-          "time": 1798230062.9334333,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1798230962.9334333,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Dış denge editörü"
-        },
-        {
-          "time": 1798230062.9334333,
-          "status": "taslak yok",
-          "reason": "Yayına uygun taslak sunmadı",
-          "retry_at": 1798230962.9334333,
-          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
-          "editor": "Türkiye politika masası"
-        },
         {
           "time": 1798230062.9334333,
           "status": "taslak yok",
@@ -31092,11 +31084,35 @@
           "retry_at": 1798230962.9334333,
           "retry_condition": "Bağımsız kaynak aynı veriyi doğruladığında",
           "editor": "Yayın planı"
+        },
+        {
+          "time": 1798231921.1041958,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1798232821.1041958,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
+        },
+        {
+          "time": 1798231921.1041958,
+          "status": "teyitli",
+          "reason": "Kaynak, rakam, ürün ve biçim denetimleri geçti",
+          "retry_at": 1798232821.1041958,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Doğrulama"
+        },
+        {
+          "time": 1798231921.1041958,
+          "status": "seçildi",
+          "reason": "Yayın öncesi medya ve kota kontrolü",
+          "retry_at": 1798232821.1041958,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Gemini"
         }
       ],
       "time": 1798231921.1041958,
-      "status": "taslak yok",
-      "reason": "Yayına uygun taslak sunmadı",
+      "status": "seçildi",
+      "reason": "Yayın öncesi medya ve kota kontrolü",
       "retry_at": 1798232821.1041958,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
@@ -419859,10 +419875,10 @@
     }
   },
   "calendar_alert_attempt": 1798214186.6987312,
-  "selected_editor": "Türkiye politika masası",
+  "selected_editor": "Gemini",
   "media_meter": {
     "limit": 360,
-    "after": 1798215306.920811
+    "after": 1798235572.158823
   },
   "scan_clock": {
     "started": 1798230062.9334333,
