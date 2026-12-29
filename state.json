@@ -15009,7 +15009,8 @@
     1798464196.4712367,
     1798467998.5476737,
     1798471153.6719964,
-    1798479049.5665452
+    1798479049.5665452,
+    1798527003.1025107
   ],
   "pending": null,
   "last_submit": 1798479055.213712,
@@ -15354,7 +15355,8 @@
       "Metin doğrulama veya önem puanı": 3,
       "Model hatası": 4,
       "Alan eksik, uzun veya dış bağlantı içeriyor": 1,
-      "Bağımsız teyit eksik": 3
+      "Bağımsız teyit eksik": 3,
+      "teyitli": 1
     }
   },
   "private_delivery_after": 1798481480.01688,
@@ -15427,7 +15429,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1798526997.2710016,
+      "checked_at": 1798527003.1025631,
       "alert_attempt": 1798112354.1223283,
       "alert_sent": 1798112354.1223283
     },
@@ -15440,7 +15442,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133625111315943832",
       "delay": 17542,
       "reason": "",
-      "checked_at": 1798526997.2710016,
+      "checked_at": 1798527003.1025631,
       "alert_attempt": 1797515404.0403326,
       "alert_sent": 1797515404.0403326
     },
@@ -15453,7 +15455,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2132866201940271134",
       "delay": 8504,
       "reason": "",
-      "checked_at": 1798526997.2710016,
+      "checked_at": 1798527003.1025631,
       "alert_attempt": 1797343997.1259277,
       "alert_sent": 1797343997.1259277
     },
@@ -15466,7 +15468,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2133538353442087310",
       "delay": 4958,
       "reason": "",
-      "checked_at": 1798526997.2710016
+      "checked_at": 1798527003.1025631
     },
     "pce:2026-12-23": {
       "name": "Personal Consumption Expenditures",
@@ -15477,7 +15479,7 @@
       "link": "",
       "delay": null,
       "reason": "Açıklanan veri ve X yayın kanıtı bekleniyor",
-      "checked_at": 1798526997.2710016,
+      "checked_at": 1798527003.1025631,
       "alert_attempt": 1798525418.6450703,
       "alert_sent": 1798525418.6450703
     },
@@ -15490,7 +15492,7 @@
       "link": "https://twitter.com/Analizmasasi1/status/2135747102781100046",
       "delay": 4165,
       "reason": "",
-      "checked_at": 1798526997.2710016,
+      "checked_at": 1798527003.1025631,
       "alert_attempt": 1798035619.9945266
     }
   },
@@ -17286,6 +17288,20 @@
           "reason": "Editör değerlendirmesi bekleniyor",
           "retry_at": 1798527888.250098,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Olay karşılaştırması": {
+          "time": 1798526988.250098,
+          "status": "seçildi",
+          "reason": "Yayın öncesi medya ve kota kontrolü",
+          "retry_at": 1798527888.250098,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
+        },
+        "Doğrulama": {
+          "time": 1798526988.250098,
+          "status": "teyitli",
+          "reason": "Kaynak, rakam, ürün ve biçim denetimleri geçti",
+          "retry_at": 1798527888.250098,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
         }
       },
       "history": [
@@ -17296,11 +17312,35 @@
           "retry_at": 1798527888.250098,
           "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
           "editor": "Tarama"
+        },
+        {
+          "time": 1798526988.250098,
+          "status": "değerlendirildi",
+          "reason": "Kaynak ve içerik denetimi",
+          "retry_at": 1798527888.250098,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Olay karşılaştırması"
+        },
+        {
+          "time": 1798526988.250098,
+          "status": "teyitli",
+          "reason": "Kaynak, rakam, ürün ve biçim denetimleri geçti",
+          "retry_at": 1798527888.250098,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Doğrulama"
+        },
+        {
+          "time": 1798526988.250098,
+          "status": "seçildi",
+          "reason": "Yayın öncesi medya ve kota kontrolü",
+          "retry_at": 1798527888.250098,
+          "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde",
+          "editor": "Olay karşılaştırması"
         }
       ],
       "time": 1798526988.250098,
-      "status": "bulundu",
-      "reason": "Editör değerlendirmesi bekleniyor",
+      "status": "seçildi",
+      "reason": "Yayın öncesi medya ve kota kontrolü",
       "retry_at": 1798527888.250098,
       "retry_condition": "Sonraki taramada yeni kaynak veya uygun taslak varsa; altı saatlik tazelik sınırı içinde"
     },
@@ -404419,77 +404459,12 @@
       "retry_condition": "Eski haber yeniden yayımlanmaz; yeni tarihli gelişme gerekir"
     }
   },
-  "local_editor_status": {
-    "BIST şirket masası": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Seans ve veri karşılaştırması": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Dış denge editörü": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Türkiye politika masası": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Teyit masası": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Veri teyidi": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Büyüme verisi": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Piyasa tepkisi": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Yerel editör": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Veri editörü": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Faiz karar editörü": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Fon ve enerji editörü": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Takvim editörü": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Enerji ticareti": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Çapraz piyasa teyidi": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    },
-    "Yerel metin analizi": {
-      "drafts": 0,
-      "status": "uygun taslak yok"
-    }
-  },
+  "local_editor_status": {},
   "calendar_alert_attempt": 1798525418.6450703,
   "selected_editor": "Olay karşılaştırması",
   "media_meter": {
     "limit": 360,
-    "after": 1798482648.5644474
+    "after": 1798530602.5032728
   },
   "scan_clock": {
     "started": 1798525347.7951505,
