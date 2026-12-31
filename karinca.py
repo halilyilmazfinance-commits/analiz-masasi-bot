@@ -121,10 +121,11 @@ def message(number):
         if page.select_one(".tgme_widget_message_error"):
             return False,None
         raise ValueError("Telegram format")
-    author = node.select_one("a.tgme_widget_message_author_name")
-    if not author or author.get("href","").lower()!="https://t.me/islemkarincasi_bot":
+    author = node.select_one("a.tgme_widget_message_author_name[href]")
+    if not author or author["href"].casefold() != "https://t.me/islemKarincasi_bot".casefold():
         return True,None
-    return True,next(read_page(str(node),"Karincaislem"),None)
+    rows = list(read_page(str(node),"Karincaislem"))
+    return True, next((r for r in rows if r["mid"]==number),None)
 
 
 def group_rows(s,now):
