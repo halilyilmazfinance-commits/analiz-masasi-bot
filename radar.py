@@ -235,6 +235,12 @@ def publish(s,save,now,budget,items):
     if s.get("pending") or room(s,now,budget)<=reserve(s,now) or now-max(s.get("last_sent",0),s.get("last_submit",0))<1800: return False
     recent=[e for e in s.get("events",[]) if e.get("kind")=="hareket" and now-e["time"]<86400]
     if len(recent)>=5: return False
+    # Share existing movement budget. A Telegram signal does not require
+    # a simultaneous independent fifteen-minute price move.
+    import karinca
+    relayed = karinca.replace_move(s,save,now)
+    if relayed is not None:
+        return relayed
     for row in sorted(s.get("moves",[]),key=lambda r:r["asset"] not in EQUITIES):
         name=row["asset"]
         if name in EQUITIES:
