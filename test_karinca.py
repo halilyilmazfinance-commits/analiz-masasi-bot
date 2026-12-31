@@ -124,3 +124,25 @@ class Relay(unittest.TestCase):
         self.assertTrue(k.prepare({},self.now,"example"))
         get.side_effect=[Mock(status_code=302,headers={"Location":"https://t.me/other"})]
         self.assertIsNone(k.prepare({},self.now,"example"))
+
+    @patch("requests.get")
+    def test_verified_reply(self,get):
+        quote='<span class="tgme_widget_message_text">quoted signal</span>'
+        html=page(TP,27,26).replace("example","Karincaislem").replace("</a>",quote+"</a>")
+        author='<a class="tgme_widget_message_author_name" href="https://t.me/islemKarincasi_bot">Bot</a>'
+        html=html.replace("<time",author+"<time").replace("10:027","10:27")
+        get.return_value=Mock(status_code=200,content=html.encode())
+        exists,row=k.message(27)
+        self.assertTrue(exists)
+        self.assertEqual(row["parent"],26)
+        get.return_value.content=html.replace("islemKarincasi_bot","another_bot").encode()
+        self.assertEqual(k.message(27),(True,None))
+
+    @patch("karinca.message")
+    def test_group_cursor(self,read):
+        hit=dict(self.rows[0],mid=29)
+        read.side_effect=lambda n:(True,hit) if n==29 else (False,None)
+        state={}
+        self.assertEqual(k.group_rows(state,self.now),[hit])
+        self.assertEqual(state["karinca_cursor"],29)
+        self.assertEqual(k.group_rows(state,self.now+901),[])
