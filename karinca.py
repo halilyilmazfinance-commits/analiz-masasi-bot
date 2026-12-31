@@ -45,6 +45,9 @@ def read_page(html, source):
             continue
         if node.select_one(".tgme_widget_message_forwarded_from"):
             continue
+        reply = node.select_one("a.tgme_widget_message_reply")
+        if reply:
+            reply.extract()
         body = node.select_one(".tgme_widget_message_text")
         date = node.select_one("time[datetime]")
         if not body or not date:
@@ -56,7 +59,6 @@ def read_page(html, source):
         row = parse(body.get_text().replace("\xa0"," "))
         if not row:
             continue
-        reply = node.select_one("a.tgme_widget_message_reply")
         pic = node.select_one(".tgme_widget_message_photo_wrap")
         if row["closed"]:
             parent = re.fullmatch("https://t[.]me/"+re.escape(source)+r"/(\d+)",reply.get("href","") if reply else "",re.I)
@@ -105,7 +107,53 @@ def caption(r):
 
 
 
-def prepare(s, now, source):
+def message(number):
+    import requests
+    from bs4 import BeautifulSoup
+    url = f"https://t.me/Karincaislem/{number}?embed=1&mode=tme"
+    response = requests.get(url, timeout=4, allow_redirects=False)
+    if response.status_code != 200:
+        raise ValueError("Telegram unavailable")
+    html = response.content.decode("utf8")
+    page = BeautifulSoup(html,"html.parser")
+    node = page.select_one(".tgme_widget_message[data-post]")
+    if not node or node["data-post"].lower()!=f"karincaislem/{number}":
+        if page.select_one(".tgme_widget_message_error"):
+            return False,None
+        raise ValueError("Telegram format")
+    author = node.select_one("a.tgme_widget_message_author_name")
+    if not author or author.get("href","").lower()!="https://t.me/islemkarincasi_bot":
+        return True,None
+    return True,next(read_page(str(node),"Karincaislem"),None)
+
+
+def group_rows(s,now):
+    # Only keep parsed signals and replies from the verified bot.
+    import time
+    start = time.monotonic()
+    cursor = max(26,int(s.get("karinca_cursor",26)))
+    found = {r["mid"]:r for r in s.get("karinca_queue",[])
+             if 0<=now-r["stamp"]<=(86400 if r["closed"] else 900)}
+    gaps = 0
+    for number in range(cursor+1,cursor+13):
+        if time.monotonic()-start>10:
+            return []
+        exists,row = message(number)
+        if not exists:
+            gaps += 1
+            if gaps>=3:
+                break
+            continue
+        gaps = 0
+        s["karinca_cursor"] = number
+        if row:
+            found[number]=row
+        s["karinca_queue"]=list(found.values())[-60:]
+    print("Karınca son mesaj",s.get("karinca_cursor",26),"aday",len(found))
+    return list(found.values()) if gaps else []
+
+
+def public_rows(source):
     import requests
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{4,31}",source):
         return
@@ -134,7 +182,13 @@ def prepare(s, now, source):
         desc = extra.get_text(" ",strip=True).lower() if extra else ""
         kind = "grup" if "member" in desc else "kanal" if "subscriber" in desc else "belirsiz"
         print("Karınca kaynak türü",kind,"mesaj sayısı",len(page.select(".tgme_widget_message[data-post]")))
-    print("Karınca doğrulanan mesaj",len(rows))
+    return rows
+
+
+def prepare(s, now, source):
+    rows = group_rows(s,now) if source=="Karincaislem" else public_rows(source)
+    if not rows:
+        return
     events = s.get("events",[])
     entries = [e for e in events if e.get("relay_source")==source and not e.get("relay_parent") and now-e["time"]<86400]
     # Preserve two of the three new-signal places for Turkish equities.
@@ -144,6 +198,14 @@ def prepare(s, now, source):
     row = choose(rows,events,now,source)
     if not row:
         return
+    if source=="Karincaislem":
+        # Refresh signed image URLs and recheck the original before delivery.
+        _,original=message(row.get("parent",row["mid"]))
+        if not original or original["closed"] or any(original[k]!=row[k] for k in ("symbol","side","tp")):
+            return
+        if not row["closed"] and any(original[k]!=row[k] for k in ("entry","sl","score","term")):
+            return
+        row["image"]=original["image"]
     key = f"karinca-{source}-{row['mid']}"
     if key in s.get("seen",{}):
         return
