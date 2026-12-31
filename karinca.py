@@ -54,7 +54,7 @@ def parse(body):
     if min(a,b,c)<=0 or not (a<b<c if side=="BUY" else c<b<a):
         return
     return dict(symbol=symbol, side=side, tp=tp, closed=False, term=term,
-                entry=entry, sl=sl, delayed=bool(delayed), delay=delayed[2] if delayed else "", bist="🇹🇷" in body.split("|",1)[0], score=score, support=support, resistance=resistance)
+                entry=entry, sl=sl, nasdaq=body.startswith("🇺🇸") and symbol!="NASDAQ", delayed=bool(delayed), delay=delayed[2] if delayed else "", bist="🇹🇷" in body.split("|",1)[0], score=score, support=support, resistance=resistance)
 
 
 def read_page(html, source):
@@ -127,7 +127,7 @@ def caption(r):
     if r.get("delayed"):
         return (f"{title} · {r['delay']} dk gecikmeli\n"
                 f"Giriş {r['entry']} · TP {r['tp']} · SL {r['sl']}\n"
-                f"Giriş teyit bekliyor · Takip gecikmeli · {r['score']}/100\n{WARNING}")
+                f"Giriş koşullu · Takip gecikmeli · {r['score']}/100\n{WARNING}")
     return (f"{title}\nGiriş {r['entry']} · TP {r['tp']} · SL {r['sl']}\n"
             f"{r['term']} · {r['score']}/100\n{WARNING}")
 
@@ -240,6 +240,8 @@ def prepare(s, now, source, bist_only=False):
         if not row["closed"] and any(original[k]!=row[k] for k in ("entry","sl","score","term","delayed","bist")):
             return
         row["image"]=original["image"]
+        row["bist"]=original.get("bist",False)
+        row["nasdaq"]=original.get("nasdaq",False)
         if row["closed"] and original.get("delayed"):
             row["delayed"]=True
     key = f"karinca-{source}-{row['mid']}"
@@ -252,7 +254,7 @@ def prepare(s, now, source, bist_only=False):
                   time=now, source="Karınca İşlem Radarı", url=url, image=True,
                   category="impact", series="İşlem Radarı", cta="yok", products=[],
                   evidence=[url], relay_source=source, relay_id=row["mid"],
-                  bist=row.get("bist",False), score=row.get("score"), relay_parent=row.get("parent"), relay_image=row["image"],
+                  bist=row.get("bist",False), nasdaq=row.get("nasdaq",False), score=row.get("score"), relay_parent=row.get("parent"), relay_image=row["image"],
                   symbol=row["symbol"], side=row["side"], tp=row["tp"])
     return key,body,record
 
@@ -289,9 +291,10 @@ def replace_move(s,save,now,bist_only=False):
         key,body,record = draft
         if not record["relay_parent"] and sum(not e.get("relay_parent") for e in recent)>=3:
             return None
-        from topics import tagged
+        from trade_tags import format_trade
         from public_copy import clean
-        if not tagged(body) or not clean(body):
+        body = format_trade(body,record)
+        if not body or not clean(body):
             return None
         image = record["relay_image"]
         if not re.fullmatch(r"https://cdn[0-9]*[.](?:cdn-telegram[.]org|telesco[.]pe)/[^\s]+",image):
@@ -315,7 +318,7 @@ if __name__ == "__main__":
         raise SystemExit("python karinca.py <herkese_acik_kanal_adi>")
     draft = prepare({}, time.time(), sys.argv[1])
     if draft:
-        from topics import tagged
-        print(tagged(draft[1]), draft[2]["relay_image"], sep="\n")
+        from trade_tags import format_trade
+        print(format_trade(draft[1],draft[2]), draft[2]["relay_image"], sep="\n")
     else:
         print("Uygun yeni sinyal bulunamadı.")

@@ -148,7 +148,11 @@ def submit(s,save,event_id,text,assets,c,record,critical=False):
     for product in record.get("products",[]):
         rule=RULES.get(product.get("asset"))
         if rule: approved.update(rule[2].split())
-    text=tagged(text,[t for t in hashtags(text) if t in approved])
+    if record.get("relay_source") and record.get("relay_id"):
+        from trade_tags import format_trade
+        text=format_trade(text,record)
+    else:
+        text=tagged(text,[t for t in hashtags(text) if t in approved])
     final=hashtags(text)
     if not 10<=len(final)<=15 or len(set(t.casefold() for t in final))!=len(final) or x_weight(text)>280 or not clean(text):
         s["hashtag_blocks"]=s.get("hashtag_blocks",0)+1
