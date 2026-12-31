@@ -95,9 +95,9 @@ class Relay(unittest.TestCase):
     def test_threshold_and_priority(self):
         bist=SIGNAL.replace("🥇 XAUUSD","🇹🇷 THYAO")
         for msg in [bist,SIGNAL]:
-            for score in [70,79,80,81,90,100]:
-                self.assertEqual(bool(k.parse(msg.replace("85/100",str(score)+"/100"))),score>80)
-        rows=list(k.read_page(page(bist.replace("85/100","81/100"))+page(SIGNAL.replace("85/100","99/100"),2),"example"))
+            for score in [0,1,69,70,79,80,81,90,100]:
+                self.assertEqual(bool(k.parse(msg.replace("85/100",str(score)+"/100"))),msg==bist or score>80)
+        rows=list(k.read_page(page(bist.replace("85/100","70/100"))+page(SIGNAL.replace("85/100","99/100"),2),"example"))
         winner=k.choose(rows,[],self.now,"example")
         self.assertEqual(winner["symbol"],"THYAO")
         self.assertIn("BIST",k.caption(winner))
@@ -158,7 +158,7 @@ class Relay(unittest.TestCase):
             row=k.parse(delayed)
             self.assertTrue(row["delayed"])
             self.assertIn("15 dk gecikmeli",tagged(k.caption(row)))
-            self.assertFalse(k.parse(delayed.replace("85/100","80/100")))
+            self.assertTrue(k.parse(delayed.replace("85/100","80/100")))
         hit=k.parse("Gecikmeli BIST analizi • Giriş sonrası teyit\n"+TP.replace("🥇 XAUUSD","🇹🇷 THYAO"))
         self.assertTrue(hit["closed"] and hit["delayed"])
 
@@ -191,7 +191,7 @@ class Relay(unittest.TestCase):
         row=k.parse(msg)
         self.assertTrue(row["bist"] and row["delayed"])
         self.assertIn("15 dk gecikmeli",tagged(k.caption(row)))
-        self.assertFalse(k.parse(msg.replace("85/100","80/100")))
+        self.assertTrue(k.parse(msg.replace("85/100","80/100")))
         self.assertFalse(k.parse(msg.replace("🇹🇷","🥇")))
         self.assertTrue(k.parse(msg.replace("85/100","81/100")))
 
@@ -203,3 +203,13 @@ class Relay(unittest.TestCase):
             draft=k.prepare({"events":[event]},self.now,"Karincaislem")
             self.assertIn("Gecikmeli BIST",draft[1])
             self.assertIn(event["link"],draft[1])
+
+    @patch("requests.get")
+    def test_bist_without_minimum(self,get):
+        msg=SIGNAL.replace("🥇 XAUUSD","🇹🇷 THYAO").replace("85/100 ⭐⭐","0/100")
+        get.return_value=Mock(status_code=200,content=page(msg).encode())
+        _,body,record=k.prepare({},self.now,"example",bist_only=True)
+        self.assertEqual(record["score"],"0")
+        self.assertIn("0/100",body)
+        self.assertFalse(k.parse(msg.replace("0/100","101/100")))
+        self.assertFalse(k.parse(msg.replace("🇹🇷 THYAO","🇺🇸 AAPL")))
