@@ -91,3 +91,29 @@ class Relay(unittest.TestCase):
             state={"events":[dict(self.event,relay_id=i) for i in (5,6,7)]}
             self.assertIsNone(k.replace_move(state,None,self.now))
             pub.submit.assert_called_once()
+
+    def test_threshold_and_priority(self):
+        bist=SIGNAL.replace("🥇 XAUUSD","🇹🇷 THYAO")
+        for msg in [bist,SIGNAL]:
+            for score in [70,79,80,81,90,100]:
+                self.assertEqual(bool(k.parse(msg.replace("85/100",str(score)+"/100"))),score>80)
+        rows=list(k.read_page(page(bist.replace("85/100","81/100"))+page(SIGNAL.replace("85/100","99/100"),2),"example"))
+        winner=k.choose(rows,[],self.now,"example")
+        self.assertEqual(winner["symbol"],"THYAO")
+        self.assertIn("BIST",k.caption(winner))
+
+    @patch("requests.get")
+    def test_reserved(self,get):
+        state={"events":[dict(self.event,relay_id=42)]}
+        get.return_value=Mock(status_code=200,content=page(SIGNAL).encode())
+        self.assertIsNone(k.prepare(state,self.now,"example"))
+        get.return_value.content=page(SIGNAL.replace("🥇 XAUUSD","🇹🇷 ASELS")).encode()
+        self.assertTrue(k.prepare(state,self.now,"example")[2]["bist"])
+
+    @patch("requests.get")
+    def test_tp_after_cap(self,get):
+        state={"events":[self.event,dict(self.event,relay_id=6),dict(self.event,relay_id=7)]}
+        get.return_value=Mock(status_code=200,content=page(TP,2,1).encode())
+        draft=k.prepare(state,self.now,"example")
+        self.assertIn(self.event["link"],draft[1])
+        self.assertEqual(draft[2]["relay_parent"],1)
