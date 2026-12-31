@@ -11,7 +11,7 @@ WARNING = "Yatırım tavsiyesi değildir."
 PRICE = r"(?:[0-9]{1,3}(?:\.[0-9]{3})*|[0-9]+)(?:,[0-9]+)?"
 HEAD = r"[^\w\s]+\s+([A-Z0-9._-]{1,18})\s*\|\s*(BUY|SELL)\s*([⬆⬇])️?"
 CLOSE = re.compile(HEAD + rf"\s+✅ TP oldu · ({PRICE})\s+" + re.escape(WARNING))
-OPEN = re.compile(HEAD + rf"\s+⏳ Vade: ([^\n]{{1,52}})\s+🎯 Giriş: ({PRICE})\s+🟢 TP: ({PRICE})\s+🔴 SL: ({PRICE})\s+🏆 İşlem Kalitesi: (100|[789]\d)/100\s+⭐{{1,3}}\s+(?:📊 Teknik Analiz|📰 Haber Özeti[\s\S]+?🔗 Haber Kaynağı: https?://\S+)\s+🔻 Destek: ({PRICE})\s+🔺 Direnç: ({PRICE})\s+" + re.escape(WARNING))
+OPEN = re.compile(HEAD + rf"\s+⏳ Vade: ([^\n]{{1,52}})\s+🎯 Giriş: ({PRICE})\s+🟢 TP: ({PRICE})\s+🔴 SL: ({PRICE})\s+🏆 İşlem Kalitesi: (100|[1-9]?[0-9])/100\s*⭐{{0,3}}\s+(?:📊 Teknik Analiz|📰 Haber Özeti[\s\S]+?🔗 Haber Kaynağı: https?://\S+)\s+🔻 Destek: ({PRICE})\s+🔺 Direnç: ({PRICE})\s+" + re.escape(WARNING))
 
 
 def parse(body):
@@ -46,7 +46,8 @@ def parse(body):
     if len(values) == 1:
         return dict(symbol=symbol, side=side, tp=values[0], closed=True, delayed=delayed_tp)
     term, entry, tp, sl, score, support, resistance = values
-    if int(score) <= 80:
+    bist = body.startswith("🇹🇷")
+    if not bist and int(score) <= 80:
         return
     if not re.fullmatch(r"[\w\s().,–/+:-]+", term):
         return
@@ -54,7 +55,7 @@ def parse(body):
     if min(a,b,c)<=0 or not (a<b<c if side=="BUY" else c<b<a):
         return
     return dict(symbol=symbol, side=side, tp=tp, closed=False, term=term,
-                entry=entry, sl=sl, nasdaq=body.startswith("🇺🇸") and symbol!="NASDAQ", delayed=bool(delayed), delay=delayed[2] if delayed else "", bist="🇹🇷" in body.split("|",1)[0], score=score, support=support, resistance=resistance)
+                entry=entry, sl=sl, nasdaq=body.startswith("🇺🇸") and symbol!="NASDAQ", delayed=bool(delayed), delay=delayed[2] if delayed else "", bist=bist, score=score, support=support, resistance=resistance)
 
 
 def read_page(html, source):
