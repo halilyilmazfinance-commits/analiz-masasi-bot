@@ -30,6 +30,13 @@ def parse(body):
         return
     if body.startswith("🇹🇷"):
         body = re.sub(r"(?m)^(?:SimpleFX referansı • [\d.,]+ lot × [\d.,]+ pay|Pay bazlı örnek • [\d.,]+ adet) • Brüt ±[\d.,]+ USD[ \t]*$", "", body)
+    # V7.1.1 places the delay on the symbol line.
+    inline = re.match(r"^(🇹🇷[^\n]+) · ([0-9]{1,4}) dk gecikmeli[ \t]*\n",body)
+    if inline:
+        if delayed or delayed_tp:
+            return
+        body = inline[1]+"\n"+body[inline.end():]
+        delayed = inline
     match = CLOSE.fullmatch(body) or OPEN.fullmatch(body)
     if not match:
         return
@@ -233,6 +240,8 @@ def prepare(s, now, source, bist_only=False):
         if not row["closed"] and any(original[k]!=row[k] for k in ("entry","sl","score","term","delayed","bist")):
             return
         row["image"]=original["image"]
+        if row["closed"] and original.get("delayed"):
+            row["delayed"]=True
     key = f"karinca-{source}-{row['mid']}"
     if key in s.get("seen",{}):
         return
