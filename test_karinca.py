@@ -184,3 +184,22 @@ class Relay(unittest.TestCase):
         self.assertTrue(k.prepare({},self.now,"example",bist_only=True)[2]["bist"])
         self.assertEqual(k.reserve_bist([]),1)
         self.assertEqual(k.reserve_bist([dict(relay_source=k.SOURCE,bist=True)]),0)
+
+    def test_inline_delay_v711(self):
+        from topics import tagged
+        msg=SIGNAL.replace("🥇 XAUUSD","🇹🇷 THYAO").replace("BUY ⬆️","BUY ⬆️ · 15 dk gecikmeli")
+        row=k.parse(msg)
+        self.assertTrue(row["bist"] and row["delayed"])
+        self.assertIn("15 dk gecikmeli",tagged(k.caption(row)))
+        self.assertFalse(k.parse(msg.replace("85/100","80/100")))
+        self.assertFalse(k.parse(msg.replace("🇹🇷","🥇")))
+        self.assertTrue(k.parse(msg.replace("85/100","81/100")))
+
+    def test_v711_tp_from_original(self):
+        signal=dict(self.rows[0],bist=True,symbol="THYAO",delayed=True,delay="15")
+        reply=dict(self.rows[1],symbol="THYAO",delayed=False)
+        event=dict(self.event,symbol="THYAO",relay_source="Karincaislem",bist=True)
+        with patch.object(k,"group_rows",return_value=[reply]),patch.object(k,"message",return_value=(True,signal)):
+            draft=k.prepare({"events":[event]},self.now,"Karincaislem")
+            self.assertIn("Gecikmeli BIST",draft[1])
+            self.assertIn(event["link"],draft[1])
