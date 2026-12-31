@@ -68,8 +68,12 @@ def product_tags(record):
     return [code]
 
 
+TRADE_NOTICE = "İşlem robotu önerisidir. Yatırım tavsiyesi değildir."
+
+
 def format_trade(body,record):
     core = TAG.sub("",body).strip()
+    core = core.removesuffix(TRADE_NOTICE).rstrip().removesuffix("Yatırım tavsiyesi değildir.").rstrip()
     if not core or record.get("side") not in ("BUY","SELL"):
         return ""
     products = product_tags(record)
@@ -81,15 +85,22 @@ def format_trade(body,record):
     labels += products[4:]
     labels += "TeknikAnaliz PiyasaAnalizi Piyasalar Finans Analiz Piyasa Ekonomi RiskYönetimi".split()
     labels += "Grafik Trend Veri Fiyat Takip".split()
-    seen=set()
-    tags=[]
+    suffix = "\n\n"+TRADE_NOTICE
+    available = 280-x_weight(core+suffix)
+    options = []
+    seen = set()
     for word in labels:
-        if word.casefold() in seen or not re.fullmatch(r"\w+",word):
-            continue
-        if x_weight(core+"\n"+" ".join(tags+["#"+word]))>280:
-            continue
-        seen.add(word.casefold())
-        tags.append("#"+word)
+        if word.casefold() not in seen and re.fullmatch(r"\w+",word):
+            seen.add(word.casefold())
+            options.append("#"+word)
+    tags = []
+    for i,tag in enumerate(options):
+        cost = x_weight(tag)+1
+        need = max(0,9-len(tags))
+        rest = sorted(x_weight(t)+1 for t in options[i+1:])
+        if len(rest)>=need and cost+sum(rest[:need])<=available:
+            tags.append(tag)
+            available -= cost
         if len(tags)==15:
             break
-    return core+"\n"+" ".join(tags) if len(tags)>=10 else ""
+    return core+"\n"+" ".join(tags)+suffix if len(tags)>=10 else ""
