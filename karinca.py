@@ -5,8 +5,8 @@ from datetime import datetime
 from decimal import Decimal
 from urllib.parse import urlsplit
 
-SOURCE = ""
-LIVE = False
+SOURCE = "Karincaislem"
+LIVE = True
 WARNING = "Yatırım tavsiyesi değildir."
 PRICE = r"(?:[0-9]{1,3}(?:\.[0-9]{3})*|[0-9]+)(?:,[0-9]+)?"
 HEAD = r"[^\w\s]+\s+([A-Z0-9._-]{1,18})\s*\|\s*(BUY|SELL)\s*([⬆⬇])️?"
@@ -25,13 +25,15 @@ def parse(body):
     if len(values) == 1:
         return dict(symbol=symbol, side=side, tp=values[0], closed=True)
     term, entry, tp, sl, score, support, resistance = values
+    if int(score) <= 80:
+        return
     if not re.fullmatch(r"[\w\s().,–/+:-]+", term):
         return
     a, b, c = [Decimal(v.replace(".", "").replace(",", ".")) for v in (sl,entry,tp)]
     if min(a,b,c)<=0 or not (a<b<c if side=="BUY" else c<b<a):
         return
     return dict(symbol=symbol, side=side, tp=tp, closed=False, term=term,
-                entry=entry, sl=sl, score=score, support=support, resistance=resistance)
+                entry=entry, sl=sl, bist="🇹🇷" in body.split("|",1)[0], score=score, support=support, resistance=resistance)
 
 
 def read_page(html, source):
@@ -49,7 +51,9 @@ def read_page(html, source):
             continue
         for br in body.select("br"):
             br.replace_with("\n")
-        row = parse(body.get_text())
+        for emoji in body.select("img[alt]"):
+            emoji.replace_with(emoji["alt"])
+        row = parse(body.get_text().replace("\xa0"," "))
         if not row:
             continue
         reply = node.select_one("a.tgme_widget_message_reply")
@@ -71,7 +75,9 @@ def read_page(html, source):
 def choose(rows, events, now, source):
     used = {e["relay_id"]:e for e in events if e.get("relay_source")==source and "relay_id" in e}
     closed = {r["parent"] for r in rows if r["closed"]}
-    for r in sorted(rows,key=lambda r:(r["closed"],r["mid"]),reverse=True):
+    def priority(row):
+        return (row.get("bist",False),row["closed"],int(row.get("score",0)),row["mid"])
+    for r in sorted(rows,key=priority,reverse=True):
         if r["mid"] in used or not 0 <= now-r["stamp"] <= (86400 if r["closed"] else 900):
             continue
         if r["closed"]:
@@ -82,7 +88,8 @@ def choose(rows, events, now, source):
                 continue
             if any(old.get(k)!=r[k] for k in ("symbol","side","tp")):
                 continue
-            return dict(r, image=old["relay_image"], original=old["link"])
+            image = next((x["image"] for x in rows if not x["closed"] and x["mid"]==r["parent"]),old["relay_image"])
+            return dict(r, image=image, original=old["link"])
         if r["mid"] not in closed:
             return r
 
@@ -91,6 +98,8 @@ def caption(r):
     title = f"{r['symbol']} | {r['side']} " + ("⬆️" if r["side"]=="BUY" else "⬇️")
     if r["closed"]:
         return f"{title}\n✅ TP oldu · {r['tp']}\nİlk sinyal {r['original']}\n{WARNING}"
+    if r.get("bist"):
+        title = "BIST · " + title
     return (f"{title}\nGiriş {r['entry']} · TP {r['tp']} · SL {r['sl']}\n"
             f"{r['term']} · {r['score']}/100\n{WARNING}")
 
@@ -102,9 +111,17 @@ def prepare(s, now, source):
         return
     response = requests.get("https://t.me/s/"+source, timeout=5, allow_redirects=False)
     if response.status_code != 200:
+        print("Karınca Telegram HTTP",response.status_code)
         return
     rows = list(read_page(response.content.decode("utf8"),source))
-    row = choose(rows,s.get("events",[]),now,source)
+    print("Karınca doğrulanan mesaj",len(rows))
+    events = s.get("events",[])
+    entries = [e for e in events if e.get("relay_source")==source and not e.get("relay_parent") and now-e["time"]<86400]
+    # Preserve two of the three new-signal places for Turkish equities.
+    non_bist = sum(not e.get("bist") for e in entries)
+    rows = [r for r in rows if r["closed"] or
+            (len(entries)<3 and (r.get("bist") or not non_bist))]
+    row = choose(rows,events,now,source)
     if not row:
         return
     key = f"karinca-{source}-{row['mid']}"
@@ -117,7 +134,7 @@ def prepare(s, now, source):
                   time=now, source="Karınca İşlem Radarı", url=url, image=True,
                   category="impact", series="İşlem Radarı", cta="yok", products=[],
                   evidence=[url], relay_source=source, relay_id=row["mid"],
-                  relay_parent=row.get("parent"), relay_image=row["image"],
+                  bist=row.get("bist",False), score=row.get("score"), relay_parent=row.get("parent"), relay_image=row["image"],
                   symbol=row["symbol"], side=row["side"], tp=row["tp"])
     return key,body,record
 
