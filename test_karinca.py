@@ -117,3 +117,10 @@ class Relay(unittest.TestCase):
         draft=k.prepare(state,self.now,"example")
         self.assertIn(self.event["link"],draft[1])
         self.assertEqual(draft[2]["relay_parent"],1)
+
+    @patch("requests.get")
+    def test_redirect(self,get):
+        get.side_effect=[Mock(status_code=302,headers={"Location":"/s/Example/"}),Mock(status_code=200,content=page(SIGNAL).encode())]
+        self.assertTrue(k.prepare({},self.now,"example"))
+        get.side_effect=[Mock(status_code=302,headers={"Location":"https://t.me/other"})]
+        self.assertIsNone(k.prepare({},self.now,"example"))
