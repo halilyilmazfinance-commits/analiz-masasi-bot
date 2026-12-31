@@ -109,11 +109,31 @@ def prepare(s, now, source):
     import requests
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{4,31}",source):
         return
-    response = requests.get("https://t.me/s/"+source, timeout=5, allow_redirects=False)
+    from urllib.parse import urljoin
+    from bs4 import BeautifulSoup
+    url = "https://t.me/s/"+source
+    for attempt in range(3):
+        response = requests.get(url, timeout=5, allow_redirects=False)
+        if response.status_code not in (301,302,303,307,308):
+            break
+        target = urljoin(url,response.headers.get("Location",""))
+        dest = urlsplit(target)
+        if (dest.scheme!="https" or dest.netloc!="t.me" or
+            dest.path.rstrip("/").lower() not in ("/"+source.lower(),"/s/"+source.lower()) or target==url):
+            print("Karınca yönlendirme doğrulanamadı")
+            return
+        url = target
     if response.status_code != 200:
         print("Karınca Telegram HTTP",response.status_code)
         return
-    rows = list(read_page(response.content.decode("utf8"),source))
+    html = response.content.decode("utf8")
+    rows = list(read_page(html,source))
+    if not rows:
+        page = BeautifulSoup(html,"html.parser")
+        extra = page.select_one(".tgme_page_extra")
+        desc = extra.get_text(" ",strip=True).lower() if extra else ""
+        kind = "grup" if "member" in desc else "kanal" if "subscriber" in desc else "belirsiz"
+        print("Karınca kaynak türü",kind,"mesaj sayısı",len(page.select(".tgme_widget_message[data-post]")))
     print("Karınca doğrulanan mesaj",len(rows))
     events = s.get("events",[])
     entries = [e for e in events if e.get("relay_source")==source and not e.get("relay_parent") and now-e["time"]<86400]
