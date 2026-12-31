@@ -254,6 +254,11 @@ def publish(s,save,now,budget,items):
         from public_copy import clean
         if not body or not clean(body): continue
         if not within_x_limit(body,url): continue
+        # Reuse only a movement slot already cleared for publication.
+        import karinca
+        relayed = karinca.replace_move(s,save,now)
+        if relayed is not None:
+            return relayed
         try:
             chart(row,"move.png")
             assets=image_asset(s,save,"move.png",key.replace("=","-"),now)
