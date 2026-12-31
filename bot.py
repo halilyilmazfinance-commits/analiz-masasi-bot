@@ -211,6 +211,9 @@ def _main(s):
     if s.get("pending"):
         reconcile(s,save)
     from operations import update_calendar, alerts, daily_budget
+    import karinca
+    if karinca.first_bist(s,save,time.time(),daily_budget(s,NOW)):
+        return
     from bulletin_clock import check
     if s.get("sources") and check(s,save,time.time(),daily_budget(s,NOW),notify):return
     alerts(s,notify,save,NOW)
