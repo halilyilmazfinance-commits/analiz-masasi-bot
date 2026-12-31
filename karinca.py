@@ -155,18 +155,30 @@ def message(number):
     return True, next((r for r in rows if r["mid"]==number),None)
 
 
+def note(s,now,reason,mid=None):
+    event={"time":int(now),"reason":reason,"message":mid}
+    s["karinca_log"]=(s.get("karinca_log",[])+[event])[-30:]
+    print("Karınca",mid or "-",reason)
+
+
 def group_rows(s,now):
     # Only keep parsed signals and replies from the verified bot.
     import time
     start = time.monotonic()
     if 0 <= now-s.get("karinca_checked",-1000)<60:
         return [r for r in s.get("karinca_queue",[]) if now-r["stamp"]<=(86400 if r["closed"] else 900)]
+    for prior in s.get("karinca_queue",[]):
+        if not prior["closed"] and now-prior["stamp"]>900 and not any(
+                e.get("relay_id")==prior["mid"] for e in s.get("events",[])):
+            note(s,now,"Süre doldu (%d sn)" % (now-prior["stamp"]),prior["mid"])
     cursor = max(26,int(s.get("karinca_cursor",26)))
     found = {r["mid"]:r for r in s.get("karinca_queue",[])
              if 0<=now-r["stamp"]<=(86400 if r["closed"] else 900)}
     gaps = 0
+    verified = []
     for number in range(cursor+1,cursor+13):
         if time.monotonic()-start>10:
+            note(s,now,"Telegram taraması zaman aşımı")
             return []
         exists,row = message(number)
         if not exists:
@@ -178,11 +190,15 @@ def group_rows(s,now):
         s["karinca_cursor"] = number
         if row:
             found[number]=row
+            verified.append(number)
         s["karinca_queue"]=list(found.values())[-60:]
     if gaps:
         s["karinca_checked"]=now
+        s["karinca_verified"]=verified
         s["karinca_queue"]=list(found.values())[-60:]
     print("Karınca son mesaj",s.get("karinca_cursor",26),"aday",len(found))
+    if not gaps:
+        note(s,now,"Telegram taraması sürüyor, sonraki turda devam")
     return list(found.values()) if gaps else []
 
 
@@ -224,21 +240,32 @@ def prepare(s, now, source, bist_only=False):
         return
     events = s.get("events",[])
     entries = [e for e in events if e.get("relay_source")==source and not e.get("relay_parent") and now-e["time"]<86400]
+    closed = {r["parent"] for r in rows if r["closed"]}
+    for r in rows:
+        if not r["closed"] and r["mid"] in closed:
+            note(s,now,"Hedefe zaten ulaşılmış",r["mid"])
+    rows = [r for r in rows if r["closed"] or r["mid"] not in closed]
     if bist_only:
         rows = [r for r in rows if r.get("bist") and not r["closed"]]
     # A third non-BIST signal is never allowed.
     non_bist = sum(not e.get("bist") for e in entries)
     rows = [r for r in rows if r["closed"] or
             (len(entries)<3 and (r.get("bist") or non_bist<2))]
+    rows = [r for r in rows if f"karinca-{source}-{r['mid']}" not in s.get("seen",{})]
     row = choose(rows,events,now,source)
     if not row:
         return
     if source=="Karincaislem":
-        # Refresh signed image URLs and recheck the original before delivery.
-        _,original=message(row.get("parent",row["mid"]))
+        # A fresh verified embed already includes the original CDN URL.
+        if not row["closed"] and s.get("karinca_checked")==now and row["mid"] in s.get("karinca_verified",[]):
+            original=row
+        else:
+            _,original=message(row.get("parent",row["mid"]))
         if not original or original["closed"] or any(original[k]!=row[k] for k in ("symbol","side","tp")):
+            note(s,now,"İlk ileti doğrulanamadı",row["mid"])
             return
         if not row["closed"] and any(original[k]!=row[k] for k in ("entry","sl","score","term","delayed","bist")):
+            note(s,now,"İlk ileti değişti",row["mid"])
             return
         row["image"]=original["image"]
         row["bist"]=original.get("bist",False)
@@ -263,13 +290,20 @@ def prepare(s, now, source, bist_only=False):
 def first_bist(s,save,now,budget):
     """Use the first eligible scan, before routine news or engagement."""
     if not LIVE or not s.get("sources") or s.get("pending"):
+        if s.get("pending"):
+            note(s,now,"Bekleyen X gönderisi")
         return False
     from engagement import room
     from macro_feed import holding
-    if room(s,now,budget)<1 or holding(s,now):
+    if room(s,now,budget)<1:
+        note(s,now,"Yayın bütçesi veya Buffer bekleme süresi")
+        return False
+    if holding(s,now):
+        note(s,now,"Kritik veri bekleniyor")
         return False
     recent = [e for e in s.get("events",[]) if e.get("kind")=="hareket" and now-e["time"]<86400]
     if len(recent)>=5 or sum(e.get("relay_source")==SOURCE and not e.get("relay_parent") for e in recent)>=3:
+        note(s,now,"24 saatlik hareket veya işlem limiti")
         return False
     result = replace_move(s,save,now,bist_only=True)
     return bool(result or s.get("pending"))
@@ -296,19 +330,25 @@ def replace_move(s,save,now,bist_only=False):
         from public_copy import clean
         body = format_trade(body,record)
         if not body or not clean(body):
+            note(s,now,"Etiket veya metin kontrolü",record["relay_id"])
             return None
         image = record["relay_image"]
         if not re.fullmatch(r"https://cdn[0-9]*[.](?:cdn-telegram[.]org|telesco[.]pe)/[^\s]+",image):
+            note(s,now,"Görsel adresi reddedildi",record["relay_id"])
             return None
         assets = ",assets:[{image:{url:"+json.dumps(image)+"}}]"
     except Exception as exc:
-        print("Karınca kaynağı okunamadı",type(exc).__name__)
+        note(s,now,"Telegram okuma hatası "+type(exc).__name__)
         return None
     from publisher import submit,channel
     try:
-        return submit(s,save,key,body,assets,channel(s,save),record)
+        counters={k:s.get(k,0) for k in ("image_blocks","copy_blocks","hashtag_blocks")}
+        sent=submit(s,save,key,body,assets,channel(s,save),record)
+        reason="Buffer kabul etti" if sent else next((k for k,v in counters.items() if s.get(k,0)>v),"Yayın kontrolü durdurdu")
+        note(s,now,reason,record["relay_id"])
+        return sent
     except Exception as exc:
-        print("Karınca yayını durdu",type(exc).__name__)
+        note(s,now,"Buffer gönderim hatası "+type(exc).__name__,record["relay_id"])
         return False
 
 

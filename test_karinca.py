@@ -213,3 +213,37 @@ class Relay(unittest.TestCase):
         self.assertIn("0/100",body)
         self.assertFalse(k.parse(msg.replace("0/100","101/100")))
         self.assertFalse(k.parse(msg.replace("🇹🇷 THYAO","🇺🇸 AAPL")))
+
+    @patch("karinca.message")
+    def test_tavhl_first_pass(self,read):
+        from publisher import submit
+        import publisher
+        signal=dict(self.rows[0],symbol="TAVHL",score="74",mid=29,
+                    bist=True,delayed=True,delay="15",stamp=self.now-840)
+        state={"sources":{"ok":1},"seen":{},"karinca_cursor":28,"events":[]}
+        read.side_effect=[(True,signal)]+[(False,None)]*3
+        with patch.object(publisher,"channel",return_value={"id":"mock"}),patch.object(
+                publisher,"gql",return_value={"createPost":{"post":{"id":"mock","status":"pending"}}}) as api:
+            self.assertTrue(k.first_bist(state,lambda s:None,self.now,12))
+            self.assertIn("#TAVHL",state["pending"]["text"])
+            self.assertEqual(read.call_count,4)
+            self.assertFalse(k.first_bist(state,lambda s:None,self.now+5,12))
+            api.assert_called_once()
+
+    @patch("karinca.message")
+    def test_no_late_or_finished_entry(self,read):
+        signal=dict(self.rows[0],symbol="TAVHL",mid=29,bist=True,stamp=self.now-840)
+        reply=dict(self.rows[1],symbol="TAVHL",mid=30,parent=29)
+        for rows in [[signal,reply],[dict(signal,stamp=self.now-901)]]:
+            with patch.object(k,"group_rows",return_value=rows):
+                self.assertIsNone(k.prepare({},self.now,"Karincaislem",True))
+        read.assert_not_called()
+
+    def test_bist_backup(self):
+        from scan_clock import bist_backup,due
+        now=1798711200+420
+        s={"sources":{"ok":1},"scan_clock":{"started":now-420}}
+        self.assertFalse(due(now,now-420,"schedule"))
+        self.assertTrue(bist_backup(now,s))
+        self.assertFalse(bist_backup(now,dict(s,karinca_checked=now-20)))
+        self.assertFalse(bist_backup(now,dict(s,pending={"id":1})))
