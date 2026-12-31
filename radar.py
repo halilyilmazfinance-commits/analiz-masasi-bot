@@ -238,6 +238,8 @@ def publish(s,save,now,budget,items):
     # Share existing movement budget. A Telegram signal does not require
     # a simultaneous independent fifteen-minute price move.
     import karinca
+    if len(recent)>=5-karinca.reserve_bist(recent):
+        return bool(karinca.replace_move(s,save,now,bist_only=True))
     relayed = karinca.replace_move(s,save,now)
     if relayed is not None:
         return relayed

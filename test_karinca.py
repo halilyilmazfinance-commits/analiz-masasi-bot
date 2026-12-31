@@ -105,6 +105,7 @@ class Relay(unittest.TestCase):
     @patch("requests.get")
     def test_reserved(self,get):
         state={"events":[dict(self.event,relay_id=42)]}
+        state["events"].append(dict(self.event,relay_id=43))
         get.return_value=Mock(status_code=200,content=page(SIGNAL).encode())
         self.assertIsNone(k.prepare(state,self.now,"example"))
         get.return_value.content=page(SIGNAL.replace("🥇 XAUUSD","🇹🇷 ASELS")).encode()
@@ -146,3 +147,40 @@ class Relay(unittest.TestCase):
         self.assertEqual(k.group_rows(state,self.now),[hit])
         self.assertEqual(state["karinca_cursor"],29)
         self.assertEqual(k.group_rows(state,self.now+901),[])
+
+    def test_delayed_and_sized_bist(self):
+        from topics import tagged
+        msg=SIGNAL.replace("🥇 XAUUSD","🇹🇷 THYAO")
+        for size in ["SimpleFX referansı • 3.5 lot × 100 pay","Pay bazlı örnek • 230 adet"]:
+            sized=msg.replace("📊",size+" • Brüt ±500,00 USD\n📊")
+            self.assertTrue(k.parse(sized)["bist"])
+            delayed="Gecikmeli analiz • Veri 12:34:10 TSİ • 15 dk gecikme\n"+sized.replace("📊","Giriş yayın sonrası teyit edilir. TP/SL takibi gecikmelidir.\n\n📊")
+            row=k.parse(delayed)
+            self.assertTrue(row["delayed"])
+            self.assertIn("15 dk gecikmeli",tagged(k.caption(row)))
+            self.assertFalse(k.parse(delayed.replace("85/100","80/100")))
+        hit=k.parse("Gecikmeli BIST analizi • Giriş sonrası teyit\n"+TP.replace("🥇 XAUUSD","🇹🇷 THYAO"))
+        self.assertTrue(hit["closed"] and hit["delayed"])
+
+    def test_priority_before_normal_wait(self):
+        import sys
+        s={"sources":{"ok":1},"last_sent":self.now-20}
+        room=Mock(return_value=1)
+        with patch.dict(sys.modules,{"engagement":Mock(room=room),"macro_feed":Mock(holding=lambda s,t:False)}),patch.object(k,"replace_move",return_value=True) as relay:
+            self.assertTrue(k.first_bist(s,None,self.now,12))
+            relay.assert_called_once_with(s,None,self.now,bist_only=True)
+            room.return_value=0
+            self.assertFalse(k.first_bist(s,None,self.now,12))
+            room.return_value=1
+            s["pending"]={"event":"test"}
+            self.assertFalse(k.first_bist(s,None,self.now,12))
+            relay.assert_called_once()
+
+    @patch("requests.get")
+    def test_priority_excludes_other(self,get):
+        get.return_value=Mock(status_code=200,content=page(SIGNAL).encode())
+        self.assertIsNone(k.prepare({},self.now,"example",bist_only=True))
+        get.return_value.content=page(SIGNAL.replace("🥇 XAUUSD","🇹🇷 ASELS")).encode()
+        self.assertTrue(k.prepare({},self.now,"example",bist_only=True)[2]["bist"])
+        self.assertEqual(k.reserve_bist([]),1)
+        self.assertEqual(k.reserve_bist([dict(relay_source=k.SOURCE,bist=True)]),0)

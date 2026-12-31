@@ -16,6 +16,20 @@ OPEN = re.compile(HEAD + rf"\s+⏳ Vade: ([^\n]{{1,52}})\s+🎯 Giriş: ({PRICE}
 
 def parse(body):
     body = body.strip()
+    delayed = re.match(r"Gecikmeli analiz • Veri (\d\d:\d\d:\d\d) TSİ • (\d+) dk gecikme\s+",body)
+    delayed_tp = body.startswith("Gecikmeli BIST analizi • Giriş sonrası teyit\n")
+    if delayed:
+        body = body[delayed.end():]
+        note = "Giriş yayın sonrası teyit edilir. TP/SL takibi gecikmelidir."
+        if note not in body:
+            return
+        body = body.replace(note,"",1)
+    if delayed_tp:
+        body = body.split("\n",1)[1]
+    if (delayed or delayed_tp) and not body.startswith("🇹🇷"):
+        return
+    if body.startswith("🇹🇷"):
+        body = re.sub(r"(?m)^(?:SimpleFX referansı • [\d.,]+ lot × [\d.,]+ pay|Pay bazlı örnek • [\d.,]+ adet) • Brüt ±[\d.,]+ USD[ \t]*$", "", body)
     match = CLOSE.fullmatch(body) or OPEN.fullmatch(body)
     if not match:
         return
@@ -23,7 +37,7 @@ def parse(body):
     if (side == "BUY") != (arrow == "⬆"):
         return
     if len(values) == 1:
-        return dict(symbol=symbol, side=side, tp=values[0], closed=True)
+        return dict(symbol=symbol, side=side, tp=values[0], closed=True, delayed=delayed_tp)
     term, entry, tp, sl, score, support, resistance = values
     if int(score) <= 80:
         return
@@ -33,7 +47,7 @@ def parse(body):
     if min(a,b,c)<=0 or not (a<b<c if side=="BUY" else c<b<a):
         return
     return dict(symbol=symbol, side=side, tp=tp, closed=False, term=term,
-                entry=entry, sl=sl, bist="🇹🇷" in body.split("|",1)[0], score=score, support=support, resistance=resistance)
+                entry=entry, sl=sl, delayed=bool(delayed), delay=delayed[2] if delayed else "", bist="🇹🇷" in body.split("|",1)[0], score=score, support=support, resistance=resistance)
 
 
 def read_page(html, source):
@@ -99,9 +113,14 @@ def choose(rows, events, now, source):
 def caption(r):
     title = f"{r['symbol']} | {r['side']} " + ("⬆️" if r["side"]=="BUY" else "⬇️")
     if r["closed"]:
-        return f"{title}\n✅ TP oldu · {r['tp']}\nİlk sinyal {r['original']}\n{WARNING}"
+        prefix = "Gecikmeli BIST • " if r.get("delayed") else ""
+        return f"{prefix}{title}\n✅ TP oldu · {r['tp']}\nİlk sinyal {r['original']}\n{WARNING}"
     if r.get("bist"):
         title = "BIST · " + title
+    if r.get("delayed"):
+        return (f"{title} · {r['delay']} dk gecikmeli\n"
+                f"Giriş {r['entry']} · TP {r['tp']} · SL {r['sl']}\n"
+                f"Giriş teyit bekliyor · Takip gecikmeli · {r['score']}/100\n{WARNING}")
     return (f"{title}\nGiriş {r['entry']} · TP {r['tp']} · SL {r['sl']}\n"
             f"{r['term']} · {r['score']}/100\n{WARNING}")
 
@@ -132,6 +151,8 @@ def group_rows(s,now):
     # Only keep parsed signals and replies from the verified bot.
     import time
     start = time.monotonic()
+    if 0 <= now-s.get("karinca_checked",-1000)<60:
+        return [r for r in s.get("karinca_queue",[]) if now-r["stamp"]<=(86400 if r["closed"] else 900)]
     cursor = max(26,int(s.get("karinca_cursor",26)))
     found = {r["mid"]:r for r in s.get("karinca_queue",[])
              if 0<=now-r["stamp"]<=(86400 if r["closed"] else 900)}
@@ -149,6 +170,9 @@ def group_rows(s,now):
         s["karinca_cursor"] = number
         if row:
             found[number]=row
+        s["karinca_queue"]=list(found.values())[-60:]
+    if gaps:
+        s["karinca_checked"]=now
         s["karinca_queue"]=list(found.values())[-60:]
     print("Karınca son mesaj",s.get("karinca_cursor",26),"aday",len(found))
     return list(found.values()) if gaps else []
@@ -186,16 +210,18 @@ def public_rows(source):
     return rows
 
 
-def prepare(s, now, source):
+def prepare(s, now, source, bist_only=False):
     rows = group_rows(s,now) if source=="Karincaislem" else public_rows(source)
     if not rows:
         return
     events = s.get("events",[])
     entries = [e for e in events if e.get("relay_source")==source and not e.get("relay_parent") and now-e["time"]<86400]
-    # Preserve two of the three new-signal places for Turkish equities.
+    if bist_only:
+        rows = [r for r in rows if r.get("bist") and not r["closed"]]
+    # A third non-BIST signal is never allowed.
     non_bist = sum(not e.get("bist") for e in entries)
     rows = [r for r in rows if r["closed"] or
-            (len(entries)<3 and (r.get("bist") or not non_bist))]
+            (len(entries)<3 and (r.get("bist") or non_bist<2))]
     row = choose(rows,events,now,source)
     if not row:
         return
@@ -204,7 +230,7 @@ def prepare(s, now, source):
         _,original=message(row.get("parent",row["mid"]))
         if not original or original["closed"] or any(original[k]!=row[k] for k in ("symbol","side","tp")):
             return
-        if not row["closed"] and any(original[k]!=row[k] for k in ("entry","sl","score","term")):
+        if not row["closed"] and any(original[k]!=row[k] for k in ("entry","sl","score","term","delayed","bist")):
             return
         row["image"]=original["image"]
     key = f"karinca-{source}-{row['mid']}"
@@ -222,14 +248,33 @@ def prepare(s, now, source):
     return key,body,record
 
 
-def replace_move(s,save,now):
+def first_bist(s,save,now,budget):
+    """Use the first eligible scan, before routine news or engagement."""
+    if not LIVE or not s.get("sources") or s.get("pending"):
+        return False
+    from engagement import room
+    from macro_feed import holding
+    if room(s,now,budget)<1 or holding(s,now):
+        return False
+    recent = [e for e in s.get("events",[]) if e.get("kind")=="hareket" and now-e["time"]<86400]
+    if len(recent)>=5 or sum(e.get("relay_source")==SOURCE and not e.get("relay_parent") for e in recent)>=3:
+        return False
+    result = replace_move(s,save,now,bist_only=True)
+    return bool(result or s.get("pending"))
+
+
+def reserve_bist(recent):
+    return int(not any(e.get("relay_source")==SOURCE and e.get("bist") and not e.get("relay_parent") for e in recent))
+
+
+def replace_move(s,save,now,bist_only=False):
     if not SOURCE or not LIVE or s.get("pending"):
         return None
     recent = [e for e in s.get("events",[]) if e.get("relay_source")==SOURCE and now-e["time"]<86400]
     if len(recent)>=5:
         return None
     try:
-        draft = prepare(s,now,SOURCE)
+        draft = prepare(s,now,SOURCE,bist_only)
         if not draft:
             return None
         key,body,record = draft
