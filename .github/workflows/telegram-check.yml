@@ -15,23 +15,22 @@ jobs:
           python - <<'PY'
           from bs4 import BeautifulSoup
           import requests, re, karinca
-          def check(n):
-              r=requests.get(f'https://t.me/Karincaislem/{n}?embed=1&mode=tme',timeout=8,allow_redirects=False)
-              p=BeautifulSoup(r.content.decode(),'html.parser')
-              node=p.select_one('.tgme_widget_message[data-post]')
-              print('CHECK',n,r.status_code, bool(node), bool(p.select_one('.tgme_widget_message_error')))
-              if not node: return
-              a=node.select_one('.tgme_widget_message_author_name')
-              reply=node.select_one('a.tgme_widget_message_reply')
-              body=node.select_one('.tgme_widget_message_text')
-              pic=node.select_one('.tgme_widget_message_photo_wrap')
-              parent=reply.get('href','') if reply else ''
-              print('CHECK fields',node.get('data-post'),bool(a),bool(body),bool(pic),bool(reply),len(list(karinca.read_page(str(p),'Karincaislem'))))
-              if a and re.fullmatch(r'https://t.me/\w+bot',a.get('href',''),re.I):print('CHECK bot',a['href'])
+          import time
+          print("CHECK TP",karinca.message(27))
+          print("CHECK first",karinca.message(26)[0])
+          state={}
+          rows=karinca.group_rows(state,time.time())
+          print("CHECK group", state.get("karinca_cursor"),len(rows))
+          for n in [26,27,28]:
+              p=BeautifulSoup(requests.get(f'https://t.me/Karincaislem/{n}?embed=1&mode=tme',timeout=6).content.decode(),"html.parser")
+              reply=p.select_one('a.tgme_widget_message_reply')
+              if reply:reply.extract()
+              body=p.select_one('.tgme_widget_message_text')
               if body:
                   for b in body.select('br'):b.replace_with('\n')
                   txt=body.get_text()
-                  if 'Yatırım tavsiyesi değildir.' in txt and ('TP oldu' in txt or 'İşlem Kalitesi' in txt):print('CHECK caption',repr(txt[:300]))
-              if re.fullmatch(r'https://t.me/Karincaislem/\d+',parent,re.I) and n==27:check(int(parent.split('/')[-1]))
-          check(27)
+                  if 'Yatırım tavsiyesi değildir.' in txt:print('CHECK caption',repr(txt[:300]))
+              pic=p.select_one('.tgme_widget_message_photo_wrap')
+              if pic:print('CHECK image',re.findall(r'https://([a-z0-9.-]+)/',pic.get('style','')))
+              print('CHECK missing',n,bool(p.select_one('.tgme_widget_message_error')))
           PY
