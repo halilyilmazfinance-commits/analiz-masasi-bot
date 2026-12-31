@@ -175,6 +175,13 @@ def editorial(s, items, kind, cta,repair="", allow_local=True):
 
 def main():
     s=json.loads(STATE.read_text(encoding="utf8")) if STATE.exists() else {"seen":{},"calls":[]}
+    if os.getenv("BIST_BACKUP_ONLY")=="1":
+        from operations import daily_budget
+        import karinca
+        s["bist_backup_at"]=NOW
+        karinca.first_bist(s,save,NOW,daily_budget(s,NOW))
+        save(s)
+        return
     try:
         result = _main(s)
         from desk import measure
