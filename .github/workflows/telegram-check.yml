@@ -16,6 +16,10 @@ jobs:
           from bs4 import BeautifulSoup
           import requests, re, karinca
           import time
+          p=BeautifulSoup(requests.get("https://t.me/Karincaislem/27?embed=1&mode=tme").content.decode(),"html.parser")
+          node=p.select_one('.tgme_widget_message[data-post]')
+          print("CHECK debug",[(a.name,a.get("class"),a.get("href","")[:55]) for a in node.select(".tgme_widget_message_author_name,.tgme_widget_message_forwarded_from,.tgme_widget_message_reply,time")])
+          print("CHECK row",list(karinca.read_page(str(node),"Karincaislem")))
           print("CHECK TP",karinca.message(27))
           print("CHECK first",karinca.message(26)[0])
           state={}
@@ -29,7 +33,7 @@ jobs:
               if body:
                   for b in body.select('br'):b.replace_with('\n')
                   txt=body.get_text()
-                  if 'Yatırım tavsiyesi değildir.' in txt:print('CHECK caption',repr(txt[:300]))
+                  if 'Yatırım tavsiyesi değildir.' in txt:print('CHECK parse',karinca.parse(txt))
               pic=p.select_one('.tgme_widget_message_photo_wrap')
               if pic:print('CHECK image',re.findall(r'https://([a-z0-9.-]+)/',pic.get('style','')))
               print('CHECK missing',n,bool(p.select_one('.tgme_widget_message_error')))
